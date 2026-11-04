@@ -45,4 +45,16 @@ body {
   background-color: var(--color-surface);
   color: var(--color-on-surface);
   font-family: var(--font-sans);
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+.scroll-layer {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
 }

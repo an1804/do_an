@@ -6,6 +6,8 @@ public record AuthResult(
         String role,
         String email,
         String fullName,
-        String phone
+        String phone,
+        String shopName,
+        String staffRole
 ) {
 }

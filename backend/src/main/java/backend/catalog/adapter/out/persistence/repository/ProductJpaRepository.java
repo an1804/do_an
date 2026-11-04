@@ -63,6 +63,18 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, Long>
             join fetch p.category
             join fetch p.seller
             left join fetch p.specs
+            where p.id = :id and p.status = :status
+            """)
+    Optional<ProductEntity> findPublicById(
+            @Param("id") Long id,
+            @Param("status") ProductStatus status
+    );
+
+    @Query("""
+            select p from ProductEntity p
+            join fetch p.category
+            join fetch p.seller
+            left join fetch p.specs
             where p.id = :id and p.seller.id = :sellerId
             """)
     Optional<ProductEntity> findMineById(

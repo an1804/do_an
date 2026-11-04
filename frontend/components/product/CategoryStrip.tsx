@@ -16,7 +16,7 @@ export default function CategoryStrip({ active }: { active?: string | null }) {
   const highlightSlug = active && active !== 'all' ? active : null
 
   return (
-    <nav className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-2 overflow-x-auto px-4 pb-2.5 font-header text-[14px] font-medium [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2.5 font-header text-[14px] font-medium [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden">
       {CATEGORIES.map((category) => {
         const isActive = highlightSlug === category.slug
         return (

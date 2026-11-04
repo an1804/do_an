@@ -1,5 +1,10 @@
 package backend.catalog.application.service;
 
+import backend.auth.application.port.out.AuthAccountPort;
+import backend.auth.domain.model.Account;
+import backend.auth.domain.model.Role;
+import backend.auth.domain.model.SellerMembership;
+import backend.auth.domain.model.SellerStaffRole;
 import backend.catalog.application.port.in.command.CreateProductCommand;
 import backend.catalog.application.port.in.command.UpdateProductCommand;
 import backend.catalog.application.port.out.CatalogPort;
@@ -33,7 +38,7 @@ class CatalogUseCaseServiceTest {
         catalogPort.ensureCategory("phone", "Dien thoai");
         catalogPort.ensureCategory("laptop", "Laptop");
         catalogPort.sellers.put("seller@techstore.local", 7L);
-        useCase = new CatalogUseCaseService(catalogPort);
+        useCase = new CatalogUseCaseService(catalogPort, new FakeAuthAccountPort());
     }
 
     @Test
@@ -152,6 +157,12 @@ class CatalogUseCaseServiceTest {
         }
 
         @Override
+        public Optional<Product> loadPublicProductById(Long productId) {
+            return Optional.ofNullable(products.get(productId))
+                    .filter(product -> product.status() == ProductStatus.ACTIVE);
+        }
+
+        @Override
         public List<Product> loadSellerProducts(Long sellerId) {
             return products.values().stream()
                     .filter(product -> sellerId.equals(product.sellerId()))
@@ -225,6 +236,70 @@ class CatalogUseCaseServiceTest {
                     product.status(),
                     product.specs() == null ? List.of() : new ArrayList<>(product.specs())
             );
+        }
+    }
+
+    private static final class FakeAuthAccountPort implements AuthAccountPort {
+        @Override
+        public boolean existsByEmail(String email) {
+            return false;
+        }
+
+        @Override
+        public boolean existsCustomerByPhone(String phone) {
+            return false;
+        }
+
+        @Override
+        public Optional<Account> loadByEmail(String email) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Account> loadByCustomerPhone(String phone) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<String> findCustomerPhoneByEmail(String email) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Account saveCustomer(Account account, String phone) {
+            return account;
+        }
+
+        @Override
+        public Account saveAccount(Account account, Role role, String shopName) {
+            return account;
+        }
+
+        @Override
+        public Account saveSellerStaffAccount(Account account, Long sellerId, SellerStaffRole staffRole) {
+            return account;
+        }
+
+        @Override
+        public void ensureSellerStaff(Long sellerId, Long accountId, SellerStaffRole staffRole) {
+        }
+
+        @Override
+        public Optional<SellerMembership> findSellerMembershipByEmail(String email) {
+            if ("seller@techstore.local".equalsIgnoreCase(email)) {
+                return Optional.of(new SellerMembership(7L, "TechStore Official", SellerStaffRole.OWNER, email, "Owner"));
+            }
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Long> findOwnedSellerIdByEmail(String email) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<SellerMembership> listSellerStaff(Long sellerId) {
+            return List.of();
         }
     }
 }

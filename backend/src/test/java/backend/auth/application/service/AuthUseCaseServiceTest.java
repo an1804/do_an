@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.BadCredentialsException;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -163,6 +164,30 @@ class AuthUseCaseServiceTest {
         @Override
         public Account saveAccount(Account account, Role role, String shopName) {
             return save(new Account(account.id(), account.email(), account.passwordHash(), account.fullName(), role, account.enabled()));
+        }
+
+        @Override
+        public Account saveSellerStaffAccount(Account account, Long sellerId, backend.auth.domain.model.SellerStaffRole staffRole) {
+            return save(new Account(account.id(), account.email(), account.passwordHash(), account.fullName(), Role.SELLER, account.enabled()));
+        }
+
+        @Override
+        public void ensureSellerStaff(Long sellerId, Long accountId, backend.auth.domain.model.SellerStaffRole staffRole) {
+        }
+
+        @Override
+        public Optional<backend.auth.domain.model.SellerMembership> findSellerMembershipByEmail(String email) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Long> findOwnedSellerIdByEmail(String email) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<backend.auth.domain.model.SellerMembership> listSellerStaff(Long sellerId) {
+            return List.of();
         }
 
         Account save(Account account) {

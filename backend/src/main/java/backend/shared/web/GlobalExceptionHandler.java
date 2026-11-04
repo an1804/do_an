@@ -2,6 +2,7 @@ package backend.shared.web;
 
 import backend.shared.exception.AuthException;
 import backend.shared.exception.CatalogException;
+import backend.shared.exception.OrderException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(CatalogException.class)
     public ResponseEntity<ApiResponse<String>> handleCatalogException(CatalogException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(ApiResponse.<String>builder()
+                .success(false)
+                .message(ex.getMessage())
+                .build());
+    }
+
+    @ExceptionHandler(OrderException.class)
+    public ResponseEntity<ApiResponse<String>> handleOrderException(OrderException ex) {
         return ResponseEntity.status(ex.getStatus()).body(ApiResponse.<String>builder()
                 .success(false)
                 .message(ex.getMessage())

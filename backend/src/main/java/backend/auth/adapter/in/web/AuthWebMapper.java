@@ -16,6 +16,8 @@ final class AuthWebMapper {
                 .email(result.email())
                 .fullName(result.fullName())
                 .phone(result.phone())
+                .shopName(result.shopName())
+                .staffRole(result.staffRole())
                 .build();
     }
 }

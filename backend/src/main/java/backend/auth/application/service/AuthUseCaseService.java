@@ -231,7 +231,15 @@ public class AuthUseCaseService implements
     public SessionResult getSession(String email) {
         Account account = authAccountPort.loadByEmail(normalizeEmail(email))
                 .orElseThrow(() -> new AuthException("Phien dang nhap khong hop le"));
-        return new SessionResult(account.role().name(), account.email(), account.fullName(), customerPhone(account.email()));
+        var membership = authAccountPort.findSellerMembershipByEmail(account.email()).orElse(null);
+        return new SessionResult(
+                account.role().name(),
+                account.email(),
+                account.fullName(),
+                customerPhone(account.email()),
+                membership == null ? null : membership.shopName(),
+                membership == null ? null : membership.staffRole().name()
+        );
     }
 
     private void persistAndSend(RegisterOtpChallenge challenge, String code, String fullName) {
@@ -260,13 +268,16 @@ public class AuthUseCaseService implements
     }
 
     private AuthResult tokens(Account account, String accessToken, String refreshToken) {
+        var membership = authAccountPort.findSellerMembershipByEmail(account.email()).orElse(null);
         return new AuthResult(
                 accessToken,
                 refreshToken,
                 account.role().name(),
                 account.email(),
                 account.fullName(),
-                customerPhone(account.email())
+                customerPhone(account.email()),
+                membership == null ? null : membership.shopName(),
+                membership == null ? null : membership.staffRole().name()
         );
     }
 

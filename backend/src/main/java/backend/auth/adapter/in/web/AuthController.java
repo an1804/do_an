@@ -148,6 +148,12 @@ public class AuthController {
         if (session.phone() != null && !session.phone().isBlank()) {
             body.put("phone", session.phone());
         }
+        if (session.shopName() != null && !session.shopName().isBlank()) {
+            body.put("shopName", session.shopName());
+        }
+        if (session.staffRole() != null && !session.staffRole().isBlank()) {
+            body.put("staffRole", session.staffRole());
+        }
         return ResponseEntity.ok(body);
     }
 

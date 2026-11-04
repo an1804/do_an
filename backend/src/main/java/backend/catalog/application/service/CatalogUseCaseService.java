@@ -1,5 +1,8 @@
 package backend.catalog.application.service;
 
+import backend.auth.application.port.out.AuthAccountPort;
+import backend.auth.domain.model.SellerMembership;
+import backend.auth.domain.model.SellerStaffRole;
 import backend.catalog.application.port.in.CreateProductUseCase;
 import backend.catalog.application.port.in.GetPublicProductUseCase;
 import backend.catalog.application.port.in.HideProductUseCase;
@@ -37,9 +40,11 @@ public class CatalogUseCaseService implements
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*$");
 
     private final CatalogPort catalogPort;
+    private final AuthAccountPort authAccountPort;
 
-    public CatalogUseCaseService(CatalogPort catalogPort) {
+    public CatalogUseCaseService(CatalogPort catalogPort, AuthAccountPort authAccountPort) {
         this.catalogPort = catalogPort;
+        this.authAccountPort = authAccountPort;
     }
 
     @Override
@@ -128,8 +133,14 @@ public class CatalogUseCaseService implements
     }
 
     private Long requireSellerId(String email) {
+        return requireMembership(email).sellerId();
+    }
+
+    private SellerMembership requireMembership(String email) {
         String normalized = required(email, "Phien dang nhap khong hop le").toLowerCase(Locale.ROOT);
-        return catalogPort.findSellerIdByEmail(normalized)
+        return authAccountPort.findSellerMembershipByEmail(normalized)
+                .or(() -> catalogPort.findSellerIdByEmail(normalized)
+                        .map(id -> new SellerMembership(id, "Shop", SellerStaffRole.OWNER, normalized, "")))
                 .orElseThrow(() -> new CatalogException(HttpStatus.FORBIDDEN, "Tai khoan khong phai seller"));
     }
 

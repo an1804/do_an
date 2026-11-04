@@ -28,8 +28,6 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const filtered = catalog ? loaded : filterProducts(loaded, undefined, undefined, brand)
   const products = sortProducts(filtered, sort)
   const categoryName = CATEGORIES.find((item) => item.slug === category)?.label
-  const catalogTitle =
-    category === 'phone' ? 'Điện thoại' : category === 'laptop' ? 'Laptop' : category === 'tablet' ? 'Tablet' : 'Màn hình'
 
   return (
     <ShopShell activeCategory={category || 'all'}>
@@ -38,8 +36,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         {category === 'tv' ? (
           <PausedNotice title="TV" />
         ) : catalog ? (
-          <div className="mt-5 flex w-full flex-col gap-4 rounded-lg bg-white p-4">
-            <h1 className="w-fit font-header text-[24px] font-bold leading-9 text-[#252A31]">{catalogTitle}</h1>
+          <div className="mt-5 w-full rounded-lg bg-white px-4 pb-4 pt-3">
             {category === 'phone' ? (
               <PhoneCatalog products={filtered} brand={brand} sort={sort} />
             ) : category === 'laptop' ? (

@@ -4,10 +4,12 @@ import Link from 'next/link'
 import { CartIcon, UserIcon, VoucherIcon } from '@/components/product/CategoryIcons'
 import SearchBox from '@/components/site/SearchBox'
 import { useAuth } from '@/contexts/AuthContext'
+import { useCart } from '@/contexts/CartContext'
 import { getAccountPath } from '@/lib/auth'
 
 export default function Header() {
   const { user, isLoading, logout, openAuthPrompt } = useAuth()
+  const { count } = useCart()
   const accountPath = user ? getAccountPath(user.role) : '/login'
 
   return (
@@ -44,7 +46,14 @@ export default function Header() {
           <span className="hidden lg:inline">Voucher</span>
         </Link>
         <Link href="/cart" className="relative flex items-center gap-1 hover:underline">
-          <CartIcon />
+          <span className="relative">
+            <CartIcon />
+            {count > 0 ? (
+              <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-[#E12D39] px-1 text-center text-[10px] leading-4 text-white">
+                {count}
+              </span>
+            ) : null}
+          </span>
           <span className="hidden lg:inline">Giỏ hàng</span>
         </Link>
         </div>

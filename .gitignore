@@ -28,3 +28,8 @@ frontend/next-env.d.ts
 
 # Logs
 *.log
+
+# Local tooling / notes
+.codegraph/
+filetraning.MD
+giohang.md

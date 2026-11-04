@@ -3,31 +3,42 @@ package backend.auth.adapter.out.persistence;
 import backend.auth.adapter.out.persistence.entity.AccountEntity;
 import backend.auth.adapter.out.persistence.entity.CustomerEntity;
 import backend.auth.adapter.out.persistence.entity.SellerEntity;
+import backend.auth.adapter.out.persistence.entity.SellerStaffEntity;
 import backend.auth.adapter.out.persistence.repository.AccountJpaRepository;
 import backend.auth.adapter.out.persistence.repository.CustomerJpaRepository;
 import backend.auth.adapter.out.persistence.repository.SellerJpaRepository;
+import backend.auth.adapter.out.persistence.repository.SellerStaffJpaRepository;
 import backend.auth.application.port.out.AuthAccountPort;
 import backend.auth.domain.model.Account;
 import backend.auth.domain.model.Role;
+import backend.auth.domain.model.SellerMembership;
+import backend.auth.domain.model.SellerStaffRole;
+import backend.shared.exception.AuthException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Component
+@Transactional(readOnly = true)
 public class AuthPersistenceAdapter implements AuthAccountPort {
 
     private final AccountJpaRepository accountJpaRepository;
     private final CustomerJpaRepository customerJpaRepository;
     private final SellerJpaRepository sellerJpaRepository;
+    private final SellerStaffJpaRepository sellerStaffJpaRepository;
 
     public AuthPersistenceAdapter(
             AccountJpaRepository accountJpaRepository,
             CustomerJpaRepository customerJpaRepository,
-            SellerJpaRepository sellerJpaRepository
+            SellerJpaRepository sellerJpaRepository,
+            SellerStaffJpaRepository sellerStaffJpaRepository
     ) {
         this.accountJpaRepository = accountJpaRepository;
         this.customerJpaRepository = customerJpaRepository;
         this.sellerJpaRepository = sellerJpaRepository;
+        this.sellerStaffJpaRepository = sellerStaffJpaRepository;
     }
 
     @Override
@@ -56,6 +67,7 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
     }
 
     @Override
+    @Transactional
     public Account saveCustomer(Account account, String phone) {
         AccountEntity saved = accountJpaRepository.save(AccountPersistenceMapper.toNewEntity(account));
         CustomerEntity customer = new CustomerEntity();
@@ -66,6 +78,7 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
     }
 
     @Override
+    @Transactional
     public Account saveAccount(Account account, Role role, String shopName) {
         AccountEntity entity = AccountPersistenceMapper.toNewEntity(account);
         entity.setRole(role);
@@ -74,8 +87,79 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
             SellerEntity seller = new SellerEntity();
             seller.setAccount(saved);
             seller.setShopName(shopName == null || shopName.isBlank() ? "TechStore Shop" : shopName);
-            sellerJpaRepository.save(seller);
+            SellerEntity savedSeller = sellerJpaRepository.save(seller);
+            linkStaff(savedSeller, saved, SellerStaffRole.OWNER);
         }
         return AccountPersistenceMapper.toDomain(saved);
+    }
+
+    @Override
+    @Transactional
+    public Account saveSellerStaffAccount(Account account, Long sellerId, SellerStaffRole staffRole) {
+        SellerEntity seller = sellerJpaRepository.findById(sellerId)
+                .orElseThrow(() -> new AuthException("Khong tim thay cua hang"));
+        AccountEntity entity = AccountPersistenceMapper.toNewEntity(account);
+        entity.setRole(Role.SELLER);
+        AccountEntity saved = accountJpaRepository.save(entity);
+        linkStaff(seller, saved, staffRole == null ? SellerStaffRole.STAFF : staffRole);
+        return AccountPersistenceMapper.toDomain(saved);
+    }
+
+    @Override
+    @Transactional
+    public void ensureSellerStaff(Long sellerId, Long accountId, SellerStaffRole staffRole) {
+        if (sellerStaffJpaRepository.existsBySeller_IdAndAccount_Id(sellerId, accountId)) {
+            return;
+        }
+        SellerEntity seller = sellerJpaRepository.findById(sellerId)
+                .orElseThrow(() -> new AuthException("Khong tim thay cua hang"));
+        AccountEntity account = accountJpaRepository.findById(accountId)
+                .orElseThrow(() -> new AuthException("Khong tim thay tai khoan"));
+        linkStaff(seller, account, staffRole == null ? SellerStaffRole.STAFF : staffRole);
+    }
+
+    @Override
+    public Optional<SellerMembership> findSellerMembershipByEmail(String email) {
+        return sellerStaffJpaRepository.findByAccountEmail(email).map(this::toMembership)
+                .or(() -> sellerJpaRepository.findByAccountEmailFetch(email).map(seller -> new SellerMembership(
+                        seller.getId(),
+                        seller.getShopName(),
+                        SellerStaffRole.OWNER,
+                        seller.getAccount().getEmail(),
+                        seller.getAccount().getFullName()
+                )));
+    }
+
+    @Override
+    public Optional<Long> findOwnedSellerIdByEmail(String email) {
+        return sellerJpaRepository.findByAccountEmailFetch(email).map(SellerEntity::getId);
+    }
+
+    @Override
+    public List<SellerMembership> listSellerStaff(Long sellerId) {
+        return sellerStaffJpaRepository.findBySellerId(sellerId).stream()
+                .map(this::toMembership)
+                .toList();
+    }
+
+    private void linkStaff(SellerEntity seller, AccountEntity account, SellerStaffRole role) {
+        if (sellerStaffJpaRepository.existsByAccount_Id(account.getId())) {
+            return;
+        }
+        SellerStaffEntity staff = new SellerStaffEntity();
+        staff.setSeller(seller);
+        staff.setAccount(account);
+        staff.setStaffRole(role);
+        sellerStaffJpaRepository.save(staff);
+    }
+
+    private SellerMembership toMembership(SellerStaffEntity staff) {
+        return new SellerMembership(
+                staff.getSeller().getId(),
+                staff.getSeller().getShopName(),
+                staff.getStaffRole(),
+                staff.getAccount().getEmail(),
+                staff.getAccount().getFullName()
+        );
     }
 }

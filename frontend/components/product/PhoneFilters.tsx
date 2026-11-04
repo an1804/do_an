@@ -59,7 +59,7 @@ export default function PhoneFilters({
   }
 
   return (
-    <div className="-mx-0.5 flex w-full items-center gap-[10px] overflow-x-auto px-0.5 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="-mx-0.5 flex w-full items-center gap-[10px] overflow-x-auto overscroll-x-contain px-0.5 py-0.5 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden">
       <button
         type="button"
         onClick={onOpenFilter}

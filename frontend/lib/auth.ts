@@ -13,6 +13,8 @@ export type AuthUser = {
   email?: string
   fullName?: string
   phone?: string
+  shopName?: string
+  staffRole?: string
 }
 
 type AuthApiUser = {
@@ -20,6 +22,8 @@ type AuthApiUser = {
   email?: string
   fullName?: string
   phone?: string
+  shopName?: string
+  staffRole?: string
 }
 
 const AUTH_MESSAGE_MAP: Record<string, string> = {
@@ -82,7 +86,13 @@ export function normalizeAuthUser(data: AuthApiUser, fallback?: AuthUser | null)
     ...fallback,
     ...data,
     role: normalizeUserRole(data.role ?? fallback?.role),
+    shopName: data.shopName ?? fallback?.shopName,
+    staffRole: data.staffRole ?? fallback?.staffRole,
   }
+}
+
+export function sellerAccountLabel(role?: string | null) {
+  return (role || '').toUpperCase() === 'OWNER' ? 'Tài khoản gốc' : 'Seller'
 }
 
 export function getPostLoginPath(role: UserRole) {

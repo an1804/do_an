@@ -20,6 +20,8 @@ public interface CatalogPort {
 
     Optional<Product> loadPublicProductBySlug(String slug);
 
+    Optional<Product> loadPublicProductById(Long productId);
+
     List<Product> loadSellerProducts(Long sellerId);
 
     Optional<Product> loadSellerProduct(Long sellerId, Long productId);

@@ -48,12 +48,47 @@ Catalog (public, không cần đăng nhập):
 - `GET /api/products?category=phone&q=`
 - `GET /api/products/{slug}`
 
+Đơn hàng (public guest checkout):
+
+- `POST /api/orders` — tạo đơn từ giỏ hàng
+- `GET /api/orders/{code}` — xem đơn theo mã
+
+Thanh toán theo hình thức giao:
+
+- `SHIP` (giao tận nơi): chỉ `QR_TRANSFER`
+- `STORE` (nhận siêu thị): `STORE_CASH` hoặc `QR_TRANSFER`
+
 Seller (cookie JWT, role SELLER):
 
 - `GET /api/seller/products`
 - `POST /api/seller/products`
 - `PUT /api/seller/products/{id}`
 - `DELETE /api/seller/products/{id}` (ẩn SP)
+- `GET /api/seller/inventory?q=&lowStockOnly=`
+- `PUT /api/seller/inventory/{variantId}/stock`
+- `GET /api/seller/orders?status=&deliveryType=`
+- `PUT /api/seller/orders/{code}/status`
+- `POST /api/seller/pos/sales` — bán tại quầy (POS)
+
+Luồng đơn seller:
+
+- Đơn mới (online): `PROCESSING` (trừ tồn kho theo biến thể)
+- Giao tận nơi (`SHIP`): `PROCESSING` → `SHIPPING` → `COMPLETED`
+- Nhận siêu thị (`STORE`): `PROCESSING` → `READY_FOR_PICKUP` → `COMPLETED`
+- POS tại quầy: tạo đơn `STORE` + `COMPLETED` ngay, trừ tồn, thanh toán `STORE_CASH` hoặc `QR_TRANSFER`
+- Có thể `CANCELLED` khi còn `PENDING` / `PROCESSING`
+
+UI seller: `/seller/dashboard`, `/seller/products`, `/seller/inventory`, `/seller/orders`, `/seller/pos`, `/seller/staff`
+
+Role hệ thống vẫn chỉ 3 loại: **ADMIN / SELLER / CUSTOMER**.
+
+Một shop (`TechStore Official`) có thể có nhiều tài khoản role **SELLER** (chung kho/đơn/POS).  
+Tạo thêm tại `/seller/staff` hoặc `POST /api/seller/staff`.
+
+Seed mặc định:
+
+- Admin: `admin@techstore.local` / `Admin@123`
+- Seller gốc: `seller@techstore.local` / `Seller@123`
 
 Lần chạy backend đầu tiên seed 7 danh mục và 53 sản phẩm mock vào `techstoredb`. Frontend đọc catalog qua API, không còn list trong `lib/products.ts`.
 
@@ -63,4 +98,4 @@ Nếu báo `Port 8081 was already in use` thì backend **đã chạy**, chỉ vi
 Tài khoản seed:
 
 - Admin: `admin@techstore.local` / `Admin@123`
-- Seller: `seller@techstore.local` / `Seller@123`
+- Seller: `seller@techstore.local` / `Seller@123` (tạo thêm seller cùng shop ở `/seller/staff`)

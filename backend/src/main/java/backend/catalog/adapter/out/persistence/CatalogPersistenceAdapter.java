@@ -2,6 +2,8 @@ package backend.catalog.adapter.out.persistence;
 
 import backend.auth.adapter.out.persistence.entity.SellerEntity;
 import backend.auth.adapter.out.persistence.repository.SellerJpaRepository;
+import backend.auth.application.port.out.AuthAccountPort;
+import backend.auth.domain.model.SellerMembership;
 import backend.catalog.adapter.out.persistence.entity.CategoryEntity;
 import backend.catalog.adapter.out.persistence.entity.ProductEntity;
 import backend.catalog.adapter.out.persistence.repository.CategoryJpaRepository;
@@ -25,15 +27,18 @@ public class CatalogPersistenceAdapter implements CatalogPort {
     private final CategoryJpaRepository categoryJpaRepository;
     private final ProductJpaRepository productJpaRepository;
     private final SellerJpaRepository sellerJpaRepository;
+    private final AuthAccountPort authAccountPort;
 
     public CatalogPersistenceAdapter(
             CategoryJpaRepository categoryJpaRepository,
             ProductJpaRepository productJpaRepository,
-            SellerJpaRepository sellerJpaRepository
+            SellerJpaRepository sellerJpaRepository,
+            AuthAccountPort authAccountPort
     ) {
         this.categoryJpaRepository = categoryJpaRepository;
         this.productJpaRepository = productJpaRepository;
         this.sellerJpaRepository = sellerJpaRepository;
+        this.authAccountPort = authAccountPort;
     }
 
     @Override
@@ -79,6 +84,12 @@ public class CatalogPersistenceAdapter implements CatalogPort {
     }
 
     @Override
+    public Optional<Product> loadPublicProductById(Long productId) {
+        return productJpaRepository.findPublicById(productId, ProductStatus.ACTIVE)
+                .map(CatalogPersistenceMapper::toProduct);
+    }
+
+    @Override
     public List<Product> loadSellerProducts(Long sellerId) {
         return productJpaRepository.findMine(sellerId).stream()
                 .map(CatalogPersistenceMapper::toProduct)
@@ -103,7 +114,7 @@ public class CatalogPersistenceAdapter implements CatalogPort {
 
     @Override
     public Optional<Long> findSellerIdByEmail(String email) {
-        return sellerJpaRepository.findByAccount_EmailIgnoreCase(email).map(SellerEntity::getId);
+        return authAccountPort.findSellerMembershipByEmail(email).map(SellerMembership::sellerId);
     }
 
     @Override

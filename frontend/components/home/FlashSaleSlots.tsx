@@ -51,7 +51,7 @@ export default function FlashSaleSlots() {
   ]
 
   return (
-    <div className="mx-auto mt-[10px] flex h-[60px] w-[624px] max-w-full shrink-0 items-center justify-center overflow-x-auto rounded-[13px] bg-slot-track p-[4px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="mx-auto mt-[10px] flex h-[60px] w-[624px] max-w-full shrink-0 items-center justify-center overflow-x-auto overscroll-x-contain rounded-[13px] bg-slot-track p-[4px] [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden">
       {items.map((item, index) => {
         const isSelected = selected === index
         return (
