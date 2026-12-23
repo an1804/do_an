@@ -16,10 +16,11 @@ import {
   type RecentlyViewedItem,
 } from '@/lib/recently-viewed'
 
-const PAGE_SIZE = 4
+const HOME_PAGE_SIZE = 4
+const PRODUCT_PAGE_SIZE = 2
 
-function formatPrice(amount: number) {
-  return `${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}₫`
+function formatPrice(amount: number, dong = '₫') {
+  return `${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${dong}`
 }
 
 function currentProductSlug(pathname: string | null) {
@@ -28,11 +29,13 @@ function currentProductSlug(pathname: string | null) {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-export default function RecentlyViewedBar() {
+export default function RecentlyViewedBar({ variant = 'home' }: { variant?: 'home' | 'product' }) {
   const pathname = usePathname()
   const { user, isAuthenticated, isLoading } = useAuth()
   const [items, setItems] = useState<RecentlyViewedItem[]>([])
   const [page, setPage] = useState(0)
+  const productPage = variant === 'product'
+  const pageSize = productPage ? PRODUCT_PAGE_SIZE : HOME_PAGE_SIZE
 
   const viewer = isAuthenticated ? user : null
   const visibleForViewer = shouldShowRecentlyViewed(viewer)
@@ -62,16 +65,16 @@ export default function RecentlyViewedBar() {
     }
   }, [refresh])
 
-  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize))
 
   useEffect(() => {
     setPage((current) => Math.min(current, Math.max(0, pageCount - 1)))
   }, [pageCount, items.length])
 
   const visible = useMemo(() => {
-    const start = page * PAGE_SIZE
-    return items.slice(start, start + PAGE_SIZE)
-  }, [items, page])
+    const start = page * pageSize
+    return items.slice(start, start + pageSize)
+  }, [items, page, pageSize])
 
   const canPrev = page > 0
   const canNext = page < pageCount - 1
@@ -79,9 +82,23 @@ export default function RecentlyViewedBar() {
   if (!visibleForViewer || items.length === 0) return null
 
   return (
-    <section className="relative mt-4 flex min-h-[184px] w-full flex-col justify-center rounded-lg bg-white px-7 py-5 transition-all">
+    <section
+      className={
+        productPage
+          ? 'relative flex w-full flex-col rounded-[12px] bg-white p-4'
+          : 'relative mt-4 flex min-h-[184px] w-full flex-col justify-center rounded-lg bg-white px-7 py-5 transition-all'
+      }
+    >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-header text-[24px] font-bold leading-9 text-[#252A31]">Sản phẩm đã xem</h2>
+        <h2
+          className={
+            productPage
+              ? 'font-header text-[16px] font-bold leading-6 text-[#252A31]'
+              : 'font-header text-[24px] font-bold leading-9 text-[#252A31]'
+          }
+        >
+          Sản phẩm đã xem
+        </h2>
         <button
           type="button"
           onClick={() => {
@@ -96,11 +113,15 @@ export default function RecentlyViewedBar() {
       </div>
 
       <div className="relative">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={productPage ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'}>
           {visible.map((item) => (
             <div
               key={item.slug}
-              className="relative flex h-[88px] min-w-0 items-center rounded-lg bg-[#F3F4F6] px-[5px] py-[10px] transition-all"
+              className={
+                productPage
+                  ? 'relative flex h-[96px] min-w-0 items-center rounded-lg border border-[#E5E7EB] bg-white px-3 py-2.5'
+                  : 'relative flex h-[88px] min-w-0 items-center rounded-lg bg-[#F3F4F6] px-[5px] py-[10px] transition-all'
+              }
             >
               <button
                 type="button"
@@ -109,7 +130,11 @@ export default function RecentlyViewedBar() {
                   removeRecentlyViewed(item.slug)
                   refresh()
                 }}
-                className="absolute right-2 top-2 z-[1] inline-flex size-5 cursor-pointer items-center justify-center rounded-full bg-white text-[#667085] shadow-sm hover:bg-[#FEE4E2] hover:text-[#B42318]"
+                className={
+                  productPage
+                    ? 'absolute right-2 top-2 z-[1] inline-flex size-5 cursor-pointer items-center justify-center rounded-full bg-[#98A2B3] text-white hover:bg-[#667085]'
+                    : 'absolute right-2 top-2 z-[1] inline-flex size-5 cursor-pointer items-center justify-center rounded-full bg-white text-[#667085] shadow-sm hover:bg-[#FEE4E2] hover:text-[#B42318]'
+                }
               >
                 <svg viewBox="0 0 12 12" className="size-2.5" fill="none" aria-hidden>
                   <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -121,7 +146,9 @@ export default function RecentlyViewedBar() {
                 </div>
                 <div className="min-w-0">
                   <p className="line-clamp-2 font-header text-[14px] leading-5 text-[#252A31]">{item.name}</p>
-                  <p className="mt-1 font-header text-[16px] font-bold leading-6 text-[#D92D20]">{formatPrice(item.price)}</p>
+                  <p className="mt-1 font-header text-[16px] font-bold leading-6 text-[#D92D20]">
+                    {formatPrice(item.price, productPage ? 'đ' : '₫')}
+                  </p>
                 </div>
               </Link>
             </div>

@@ -9,6 +9,7 @@ export type PhoneFilterState = {
   priceMax: number
   types: string[]
   rams: string[]
+  screens: string[]
   resolutions: string[]
   refresh: string[]
   storages: string[]
@@ -18,6 +19,8 @@ export type PhoneFilterState = {
 
 export const PRICE_MIN = 400_000
 export const PRICE_MAX = 104_000_000
+export const FEATURE_PRICE_MIN = 200_000
+export const FEATURE_PRICE_MAX = 2_000_000
 
 export const EMPTY_PHONE_FILTERS: PhoneFilterState = {
   brands: [],
@@ -27,6 +30,7 @@ export const EMPTY_PHONE_FILTERS: PhoneFilterState = {
   priceMax: PRICE_MAX,
   types: [],
   rams: [],
+  screens: [],
   resolutions: [],
   refresh: [],
   storages: [],
@@ -60,7 +64,6 @@ export const PHONE_SERIES: Record<string, PhoneSeries[]> = {
   ],
   samsung: [
     { slug: 'galaxy-s26', label: 'Galaxy S26 series' },
-    { slug: 'galaxy-ai', label: 'Galaxy AI' },
     { slug: 'galaxy-s25', label: 'Galaxy S25 series' },
     { slug: 'galaxy-z', label: 'Galaxy Z (Màn hình gập)' },
     { slug: 'galaxy-s', label: 'Galaxy S' },
@@ -133,19 +136,50 @@ export const PRICE_CHIPS = [
   { key: '4-7', label: 'Từ 4 - 7 triệu', min: 4_000_000, max: 7_000_000 },
   { key: '7-13', label: 'Từ 7 - 13 triệu', min: 7_000_000, max: 13_000_000 },
   { key: '13-20', label: 'Từ 13 - 20 triệu', min: 13_000_000, max: 20_000_000 },
-  { key: 'o20', label: 'Trên 20 triệu', min: 20_000_000, max: PRICE_MAX },
+  { key: '20-30', label: 'Từ 20 - 30 triệu', min: 20_000_000, max: 30_000_000 },
+  { key: 'o30', label: 'Trên 30 triệu', min: 30_000_000, max: PRICE_MAX },
+]
+export const FEATURE_PRICE_CHIPS = [
+  { key: 'fu500', label: 'Dưới 500k', min: 0, max: 500_000 },
+  { key: 'f500-1', label: 'Từ 500k đến 1tr', min: 500_000, max: 1_000_000 },
+  { key: 'f1-2', label: 'Từ 1tr đến 2tr', min: 1_000_000, max: 2_000_000 },
 ]
 
 export const PHONE_TYPES = [
   { key: 'android', label: 'Android' },
   { key: 'ios', label: 'iPhone (iOS)' },
+  { key: 'fold', label: 'Điện thoại gập' },
   { key: 'feature', label: 'Điện thoại phổ thông' },
 ]
 
+const FOLD_SERIES = new Set(['iphone-duo', 'galaxy-z', 'find-n'])
+
 export const RAM_OPTIONS = ['3 GB', '4 GB', '6 GB', '8 GB', '12 GB', '16 GB']
-export const RESOLUTION_OPTIONS = ['QQVGA', 'QVGA', 'HD+', 'Full HD+', '1.5K', '1.5K+', '2K+', 'QXGA+', 'Retina (iPhone)']
+export const FEATURE_RAM_OPTIONS = ['4 MB', '8 MB', '16 MB', '32 MB', '64 MB', '128 MB']
+export const SCREEN_OPTIONS = [
+  { key: 'u4', label: 'Dưới 4 inch' },
+  { key: 'u63', label: 'Dưới 6.3 inch' },
+  { key: '63-66', label: '6.3 - 6.6 inch' },
+  { key: '67-68', label: '6.7 - 6.8 inch' },
+  { key: '69', label: '6.9 inch' },
+  { key: 'fold', label: 'Từ 7.6 inch' },
+]
+export const FEATURE_SCREEN_OPTIONS = [
+  { key: 'f18', label: '1.8 inch' },
+  { key: 'f20', label: '2.0 inch' },
+  { key: 'f24', label: '2.4 inch' },
+  { key: 'f28', label: '2.8 inch' },
+  { key: 'f30', label: '3.0 inch' },
+  { key: 'f35', label: '3.5 inch' },
+]
+export const PHONE_SCREEN_SIZE_OPTIONS = ['6.1', '6.3', '6.36', '6.5', '6.59', '6.7', '6.78', '6.9', '7.6', '8.0']
+export const FEATURE_SCREEN_SIZE_OPTIONS = ['1.8', '2.0', '2.4', '2.8', '3.0', '3.5']
+export const RESOLUTION_OPTIONS = ['HD+', 'Full HD+', '1.5K', '1.5K+', '2K+', 'QXGA+', 'Retina (iPhone)']
+export const FEATURE_RESOLUTION_OPTIONS = ['QQVGA', 'QVGA', 'HVGA']
+export const ALL_RESOLUTION_OPTIONS = [...FEATURE_RESOLUTION_OPTIONS, ...RESOLUTION_OPTIONS]
 export const REFRESH_OPTIONS = ['60 Hz', '90 Hz', '120 Hz', '144 Hz', '165 Hz', '185 Hz']
 export const STORAGE_OPTIONS = ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB']
+export const FEATURE_STORAGE_OPTIONS = ['4 MB', '8 MB', '16 MB', '32 MB', '64 MB', '128 MB']
 export const CHARGING_OPTIONS = [
   { key: 'fast', label: 'Sạc nhanh (từ 20W)' },
   { key: 'super', label: 'Sạc siêu nhanh (từ 60W)' },
@@ -157,6 +191,12 @@ export const BATTERY_OPTIONS: BatteryBucket[] = [
   { key: '4000-5000', label: '4000 - 5000 mAh', min: 4000, max: 5000 },
   { key: 'o5000', label: 'Trên 5000 mAh', min: 5001, max: Number.POSITIVE_INFINITY },
 ]
+export const FEATURE_BATTERY_OPTIONS: BatteryBucket[] = [
+  { key: 'fu1000', label: 'Dưới 1000 mAh', min: 1, max: 999 },
+  { key: 'f1000-1500', label: '1000 - 1500 mAh', min: 1000, max: 1500 },
+  { key: 'fo1500', label: 'Trên 1500 mAh', min: 1501, max: Number.POSITIVE_INFINITY },
+]
+export const ALL_BATTERY_OPTIONS: BatteryBucket[] = [...FEATURE_BATTERY_OPTIONS, ...BATTERY_OPTIONS]
 
 export function formatFilterPrice(amount: number) {
   return `${new Intl.NumberFormat('vi-VN').format(amount)}đ`
@@ -171,8 +211,11 @@ function specValue(product: Product, label: string) {
 }
 
 function phoneRam(product: Product) {
-  const match = specValue(product, 'RAM / ROM').match(/^(\d+)\s*GB/i)
-  return match ? `${match[1]} GB` : ''
+  const raw = specValue(product, 'RAM / ROM')
+  const gb = raw.match(/^(\d+)\s*GB/i)
+  if (gb) return `${gb[1]} GB`
+  const mb = raw.match(/^(\d+)\s*MB/i)
+  return mb ? `${mb[1]} MB` : ''
 }
 
 function phoneStorages(product: Product) {
@@ -186,13 +229,104 @@ function phoneRefresh(product: Product) {
   return match ? `${match[1]} Hz` : ''
 }
 
+function inchValues(text: string) {
+  return [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*inch/gi)]
+    .map((match) => Number(match[1].replace(',', '.')))
+    .filter((size) => size >= 1.5 && size <= 10)
+}
+
+export function phoneScreenInches(product: Pick<Product, 'specs' | 'shortDescription'>) {
+  const fromSpec = inchValues(specValue(product as Product, PHONE_SCREEN_SPEC))
+  if (fromSpec.length > 0) return Math.max(...fromSpec)
+  const fromDescription = inchValues(product.shortDescription || '')
+  return fromDescription.length > 0 ? Math.max(...fromDescription) : null
+}
+
+export function phoneScreenBucket(product: Pick<Product, 'specs' | 'shortDescription'>) {
+  const size = phoneScreenInches(product)
+  if (size == null) return ''
+  if (size < 4) return 'u4'
+  if (size < 6.3) return 'u63'
+  if (size < 6.7) return '63-66'
+  if (size < 6.9) return '67-68'
+  if (size < 7.6) return '69'
+  return 'fold'
+}
+
+export function phoneFeatureScreenBucket(product: Pick<Product, 'specs' | 'shortDescription'>) {
+  const size = phoneScreenInches(product)
+  if (size == null) return ''
+  if (size < 1.9) return 'f18'
+  if (size < 2.2) return 'f20'
+  if (size < 2.6) return 'f24'
+  if (size < 2.9) return 'f28'
+  if (size < 3.25) return 'f30'
+  if (size < 4) return 'f35'
+  return ''
+}
+
+function phoneMatchesScreenFilters(
+  product: Product,
+  screens: string[],
+) {
+  if (screens.length === 0) return true
+  if (screens.includes(phoneScreenBucket(product))) return true
+  return isFeaturePhone(product) && screens.includes(phoneFeatureScreenBucket(product))
+}
+
+function formatScreenInches(size: number) {
+  return String(size)
+}
+
+function foldableText(value: string) {
+  const text = value.toLowerCase()
+  return (
+    text.includes('gập') ||
+    text.includes('fold') ||
+    text.includes('flip') ||
+    /\bduo\b/.test(text) ||
+    text.includes('find n')
+  )
+}
+
+export function isFoldablePhone(product: Pick<Product, 'name' | 'slug' | 'shortDescription' | 'specs'>) {
+  const typed = keysFromSpecLabels(specValue(product as Product, PHONE_TYPE_SPEC), PHONE_TYPES)[0]
+  if (typed === 'fold') return true
+  if (phoneSeriesSlugs(product).some((slug) => FOLD_SERIES.has(slug))) return true
+  if (foldableText(`${product.slug || ''} ${product.name || ''} ${product.shortDescription || ''}`)) return true
+  const size = phoneScreenInches(product)
+  return size != null && size >= 7.6
+}
+
 function phoneType(product: Product) {
+  if (isFoldablePhone(product)) return 'fold'
   const typed = keysFromSpecLabels(specValue(product, PHONE_TYPE_SPEC), PHONE_TYPES)[0]
   if (typed) return typed
   const brand = productBrand(product)
   if (brand === 'apple') return 'ios'
-  if (brand === 'nokia') return 'feature'
+  const size = phoneScreenInches(product)
+  if (size != null && size < 4) return 'feature'
   return 'android'
+}
+
+export function isFeaturePhone(product: Pick<Product, 'name' | 'slug' | 'shortDescription' | 'specs'>) {
+  return phoneType(asPhoneProduct({ ...product, category: 'phone' })) === 'feature'
+}
+
+export function ramOptionsForPhoneType(type: string) {
+  return type === 'feature' ? FEATURE_RAM_OPTIONS : RAM_OPTIONS
+}
+
+export function screenSizeOptionsForPhoneType(type: string) {
+  return type === 'feature' ? FEATURE_SCREEN_SIZE_OPTIONS : PHONE_SCREEN_SIZE_OPTIONS
+}
+
+export function resolutionOptionsForPhoneType(type: string) {
+  return type === 'feature' ? FEATURE_RESOLUTION_OPTIONS : RESOLUTION_OPTIONS
+}
+
+export function storageOptionsForPhoneType(type: string) {
+  return type === 'feature' ? FEATURE_STORAGE_OPTIONS : STORAGE_OPTIONS
 }
 
 export function phoneChargesFromSpec(raw: string) {
@@ -222,8 +356,12 @@ export function phoneCharges(product: Product) {
 }
 
 function phoneResolution(product: Product) {
-  if (productBrand(product) === 'apple') return 'Retina (iPhone)'
   const screen = specValue(product, 'Màn hình').toLowerCase()
+  for (const item of ALL_RESOLUTION_OPTIONS) {
+    if (screen.includes(item.toLowerCase())) return item
+  }
+  if (isFeaturePhone(product)) return ''
+  if (productBrand(product) === 'apple') return 'Retina (iPhone)'
   if (screen.includes('2k')) return '2K+'
   if (screen.includes('1.5')) return '1.5K'
   return 'Full HD+'
@@ -237,10 +375,11 @@ export function applyPhoneFilters(products: Product[], filters: PhoneFilterState
     if (price < filters.priceMin || price > filters.priceMax) return false
     if (filters.types.length > 0 && !filters.types.includes(phoneType(product))) return false
     if (filters.rams.length > 0 && !filters.rams.includes(phoneRam(product))) return false
+    if (!phoneMatchesScreenFilters(product, filters.screens || [])) return false
     if (filters.storages.length > 0 && !phoneStorages(product).some((item) => filters.storages.includes(item))) return false
     if (filters.refresh.length > 0 && !filters.refresh.includes(phoneRefresh(product))) return false
     if (filters.charging.length > 0 && !filters.charging.some((item) => phoneCharges(product).includes(item))) return false
-    if (!matchesBatteryBuckets(batteryMahFromProduct(product), filters.batteries || [], BATTERY_OPTIONS)) return false
+    if (!matchesBatteryBuckets(batteryMahFromProduct(product), filters.batteries || [], ALL_BATTERY_OPTIONS)) return false
     if (filters.resolutions.length > 0 && !filters.resolutions.includes(phoneResolution(product))) return false
     return true
   })
@@ -266,6 +405,8 @@ type SpecLike = { label: string; value: string }
 type PhoneProductLike = {
   category: string
   name?: string
+  slug?: string
+  shortDescription?: string
   specs?: SpecLike[] | null
   variants?: { storage?: string }[] | null
 }
@@ -275,6 +416,7 @@ export type PhoneFormAttrs = {
   series: string[]
   ram: string
   storage: string
+  screen: string
   resolution: string
   refresh: string
   charging: string[]
@@ -285,6 +427,7 @@ export const EMPTY_PHONE_FORM_ATTRS: PhoneFormAttrs = {
   series: [],
   ram: '',
   storage: '',
+  screen: '',
   resolution: '',
   refresh: '',
   charging: [],
@@ -302,12 +445,12 @@ function keysFromSpecLabels(raw: string, options: { key: string; label: string }
 function asPhoneProduct(product: PhoneProductLike): Product {
   return {
     id: '',
-    slug: '',
+    slug: product.slug || '',
     name: product.name || '',
     category: 'phone',
     price: 0,
     image: '',
-    shortDescription: '',
+    shortDescription: product.shortDescription || '',
     specs: product.specs || [],
   }
 }
@@ -322,22 +465,24 @@ export function readPhoneFormAttrs(product?: PhoneProductLike | null): PhoneForm
   }
   const ramRom = specValue(product as Product, PHONE_RAM_ROM_SPEC)
   const screen = specValue(product as Product, PHONE_SCREEN_SPEC)
-  const ramMatch = ramRom.match(/^(\d+)\s*GB/i)
-  const storageMatch = ramRom.match(/\/\s*(\d+)\s*(GB|TB)/i)
+  const ramMatch = ramRom.match(/^(\d+)\s*(GB|MB)/i)
+  const storageMatch = ramRom.match(/\/\s*(\d+)\s*(MB|GB|TB)/i)
   const refreshMatch = screen.match(/(\d+)\s*Hz/i)
   let resolution = ''
-  for (const item of RESOLUTION_OPTIONS) {
+  for (const item of ALL_RESOLUTION_OPTIONS) {
     if (screen.toLowerCase().includes(item.toLowerCase())) {
       resolution = item
       break
     }
   }
   const asProduct = asPhoneProduct(product)
+  const screenInches = phoneScreenInches(asProduct)
   return {
-    type: keysFromSpecLabels(specValue(asProduct, PHONE_TYPE_SPEC), PHONE_TYPES)[0] || phoneType(asProduct),
+    type: phoneType(asProduct),
     series: phoneSeriesSlugs(product),
-    ram: ramMatch ? `${ramMatch[1]} GB` : '',
+    ram: ramMatch ? `${ramMatch[1]} ${ramMatch[2].toUpperCase()}` : '',
     storage: storageMatch ? `${storageMatch[1]} ${storageMatch[2].toUpperCase()}` : '',
+    screen: screenInches == null ? '' : formatScreenInches(screenInches),
     resolution: resolution || phoneResolution(asProduct),
     refresh: refreshMatch ? `${refreshMatch[1]} Hz` : phoneRefresh(asProduct),
     charging: phoneCharges(asProduct),
@@ -357,10 +502,11 @@ export function upsertPhoneSpecs(specs: SpecLike[], attrs: PhoneFormAttrs) {
       value: `${attrs.ram || '—'} / ${attrs.storage || '—'}`,
     })
   }
-  if (attrs.resolution || attrs.refresh) {
+  const screenSize = (attrs.screen || '').trim().replace(',', '.')
+  if (screenSize || attrs.resolution || attrs.refresh) {
     next.push({
       label: PHONE_SCREEN_SPEC,
-      value: [attrs.resolution, attrs.refresh].filter(Boolean).join(' '),
+      value: [screenSize ? `${screenSize} inch` : '', attrs.resolution, attrs.refresh].filter(Boolean).join(' '),
     })
   }
   const charging = attrs.charging

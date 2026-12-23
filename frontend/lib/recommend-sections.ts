@@ -1,6 +1,8 @@
 import type { Product } from '@/lib/products'
 
-const DISPLAY_LIMIT = 8
+const FBT_LIMIT = 2
+const COMPAT_LIMIT = 2
+const SIMILAR_LIMIT = 4
 
 type ModelKeys = {
   ids: Set<string>
@@ -37,7 +39,7 @@ function mergeKeys(...groups: ModelKeys[]): ModelKeys {
   return { ids, slugs }
 }
 
-function takeUnique(products: Product[], blocked: ModelKeys, limit = DISPLAY_LIMIT) {
+function takeUnique(products: Product[], blocked: ModelKeys, limit: number) {
   const seen = collectKeys([])
   const result: Product[] = []
   for (const product of products) {
@@ -59,9 +61,9 @@ export function pickProductPageRecommendations(
   current?: Pick<Product, 'id' | 'slug'>,
 ) {
   const currentKeys = collectKeys(current ? [current] : [])
-  const fbt = takeUnique(frequentlyBought, currentKeys)
+  const fbt = takeUnique(frequentlyBought, currentKeys, FBT_LIMIT)
   const fbtKeys = collectKeys(fbt)
-  const compat = takeUnique(compatibleAccessories, mergeKeys(currentKeys, fbtKeys))
-  const similar = takeUnique(related, mergeKeys(currentKeys, fbtKeys, collectKeys(compat)))
+  const compat = takeUnique(compatibleAccessories, mergeKeys(currentKeys, fbtKeys), COMPAT_LIMIT)
+  const similar = takeUnique(related, mergeKeys(currentKeys, fbtKeys, collectKeys(compat)), SIMILAR_LIMIT)
   return { fbt, compat, similar }
 }

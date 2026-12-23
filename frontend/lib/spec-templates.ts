@@ -72,6 +72,75 @@ const PHONE_GROUPS: SpecGroup[] = [
   },
 ]
 
+const FEATURE_PHONE_GROUPS: SpecGroup[] = [
+  {
+    title: 'Cấu hình & Bộ nhớ',
+    fields: [
+      { label: 'Hệ điều hành', placeholder: 'S30+ / Series 30' },
+      { label: 'RAM / ROM', managed: true },
+      { label: 'Khe thẻ nhớ', placeholder: 'microSD tới 32 GB' },
+    ],
+  },
+  {
+    title: 'Màn hình',
+    fields: [{ label: 'Màn hình', managed: true, placeholder: '2.4 inch QQVGA' }],
+  },
+  {
+    title: 'Camera',
+    fields: [{ label: 'Camera sau', aliases: ['Camera'], placeholder: '0.3 MP / Không' }],
+  },
+  {
+    title: 'Pin & Sạc',
+    fields: [
+      { label: 'Dung lượng pin', placeholder: '1020 mAh' },
+      { label: 'Pin', placeholder: 'Chờ tới 20 ngày, đàm thoại tới 12 giờ' },
+      { label: 'Sạc', placeholder: 'micro-USB' },
+    ],
+  },
+  {
+    title: 'Kết nối',
+    fields: [
+      { label: 'SIM', placeholder: '2 SIM' },
+      { label: 'Mạng', placeholder: '2G / 4G' },
+      { label: 'Cổng kết nối', aliases: ['Cổng'], placeholder: 'micro-USB, jack 3.5 mm' },
+    ],
+  },
+  {
+    title: 'Tiện ích',
+    fields: [
+      { label: 'Đèn pin', placeholder: 'Có' },
+      { label: 'Radio FM', aliases: ['Radio'], placeholder: 'Có, không cần tai nghe' },
+    ],
+  },
+  {
+    title: 'Thiết kế',
+    fields: [
+      { label: 'Kích thước, khối lượng', aliases: ['Kích thước', 'Khối lượng'], placeholder: '119.6 x 49.4 x 14.4 mm, 80 g' },
+    ],
+  },
+  {
+    title: 'Thông tin chung',
+    fields: [
+      { label: 'Thương hiệu', managed: true },
+      { label: 'Loại sản phẩm', managed: true },
+      { label: 'Series', managed: true },
+      { label: 'Mã model', placeholder: 'nokia-105-4g' },
+    ],
+  },
+]
+
+function featurePhoneType(phoneType?: string | null) {
+  return String(phoneType || '').trim().toLowerCase() === 'feature'
+}
+
+export function phoneTypeFromSpecs(specs?: { label: string; value: string }[] | null) {
+  const raw = specs?.find((item) => item.label.trim().toLowerCase() === 'loại sản phẩm')?.value || ''
+  const folded = raw.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
+  if (folded.includes('pho thong') || folded.includes('feature')) return 'feature'
+  if (folded.includes('gap') || folded.includes('fold')) return 'fold'
+  return ''
+}
+
 const LAPTOP_GROUPS: SpecGroup[] = [
   {
     title: 'Cấu hình',
@@ -322,8 +391,12 @@ function accessoryGroups(subtype?: AccessorySubtype | '' | null): SpecGroup[] {
   ]
 }
 
-export function specGroupsFor(category: string, accessorySubtype?: AccessorySubtype | '' | null): SpecGroup[] {
-  if (category === 'phone') return PHONE_GROUPS
+export function specGroupsFor(
+  category: string,
+  accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
+): SpecGroup[] {
+  if (category === 'phone') return featurePhoneType(phoneType) ? FEATURE_PHONE_GROUPS : PHONE_GROUPS
   if (category === 'laptop') return LAPTOP_GROUPS
   if (category === 'tablet') return TABLET_GROUPS
   if (category === 'smartwatch') return SMARTWATCH_GROUPS
@@ -333,8 +406,12 @@ export function specGroupsFor(category: string, accessorySubtype?: AccessorySubt
   return []
 }
 
-export function templateFields(category: string, accessorySubtype?: AccessorySubtype | '' | null) {
-  return specGroupsFor(category, accessorySubtype).flatMap((group) => group.fields)
+export function templateFields(
+  category: string,
+  accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
+) {
+  return specGroupsFor(category, accessorySubtype, phoneType).flatMap((group) => group.fields)
 }
 
 function normalizeLabel(label: string) {
@@ -351,15 +428,21 @@ export function canonicalSpecLabel(
   category: string,
   label: string,
   accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
 ) {
-  const field = templateFields(category, accessorySubtype).find((item) => fieldMatches(item, label))
+  const field = templateFields(category, accessorySubtype, phoneType).find((item) => fieldMatches(item, label))
   return field?.label || label.trim()
 }
 
-function specMap(specs: SpecRow[], category: string, accessorySubtype?: AccessorySubtype | '' | null) {
+function specMap(
+  specs: SpecRow[],
+  category: string,
+  accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
+) {
   const map = new Map<string, string>()
   for (const row of specs) {
-    const label = canonicalSpecLabel(category, row.label, accessorySubtype)
+    const label = canonicalSpecLabel(category, row.label, accessorySubtype, phoneType)
     const value = row.value.trim()
     if (!label || !value) continue
     if (!map.has(normalizeLabel(label))) map.set(normalizeLabel(label), value)
@@ -371,13 +454,14 @@ export function splitSpecsForAdmin(
   category: string,
   specs: SpecRow[] | null | undefined,
   accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
 ) {
-  const fields = templateFields(category, accessorySubtype)
+  const fields = templateFields(category, accessorySubtype, phoneType || phoneTypeFromSpecs(specs))
   const known = new Set(fields.map((field) => normalizeLabel(field.label)))
   const values: Record<string, string> = {}
   const extras: SpecRow[] = []
   for (const row of specs || []) {
-    const label = canonicalSpecLabel(category, row.label, accessorySubtype)
+    const label = canonicalSpecLabel(category, row.label, accessorySubtype, phoneType || phoneTypeFromSpecs(specs))
     const value = row.value.trim()
     if (!label || !value) continue
     if (known.has(normalizeLabel(label))) {
@@ -406,8 +490,12 @@ const ADMIN_HIDDEN_LABELS = new Set([
   'nhóm sạc',
 ])
 
-export function adminTemplateFields(category: string, accessorySubtype?: AccessorySubtype | '' | null) {
-  return templateFields(category, accessorySubtype).filter(
+export function adminTemplateFields(
+  category: string,
+  accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
+) {
+  return templateFields(category, accessorySubtype, phoneType).filter(
     (field) => !ADMIN_HIDDEN_LABELS.has(field.label.trim().toLowerCase()),
   )
 }
@@ -415,11 +503,12 @@ export function adminTemplateFields(category: string, accessorySubtype?: Accesso
 export function mergeAdminSpecs(options: {
   category: string
   accessorySubtype?: AccessorySubtype | '' | null
+  phoneType?: string | null
   templateValues: Record<string, string>
   extras: SpecRow[]
   managedSpecs: SpecRow[]
 }) {
-  const { category, accessorySubtype, templateValues, extras, managedSpecs } = options
+  const { category, accessorySubtype, phoneType, templateValues, extras, managedSpecs } = options
   const overlay = new Map<string, string>()
   for (const [label, value] of Object.entries(templateValues)) {
     const trimmed = value.trim()
@@ -433,11 +522,11 @@ export function mergeAdminSpecs(options: {
     const nextValue = preferValue ? value.trim() : overlay.get(key) || value.trim()
     if (!label.trim() || !nextValue || seen.has(key)) return
     seen.add(key)
-    merged.push({ label: canonicalSpecLabel(category, label, accessorySubtype), value: nextValue })
+    merged.push({ label: canonicalSpecLabel(category, label, accessorySubtype, phoneType), value: nextValue })
   }
 
   for (const row of managedSpecs) push(row.label, row.value, true)
-  for (const field of templateFields(category, accessorySubtype)) {
+  for (const field of templateFields(category, accessorySubtype, phoneType)) {
     const value = overlay.get(normalizeLabel(field.label))
     if (value) push(field.label, value)
   }
@@ -445,17 +534,18 @@ export function mergeAdminSpecs(options: {
     const label = row.label.trim()
     const value = row.value.trim()
     if (!label || !value) continue
-    push(canonicalSpecLabel(category, label, accessorySubtype), value)
+    push(canonicalSpecLabel(category, label, accessorySubtype, phoneType), value)
   }
-  return sortSpecs(category, merged, accessorySubtype)
+  return sortSpecs(category, merged, accessorySubtype, phoneType)
 }
 
 export function sortSpecs(
   category: string,
   specs: SpecRow[],
   accessorySubtype?: AccessorySubtype | '' | null,
+  phoneType?: string | null,
 ) {
-  const order = templateFields(category, accessorySubtype).map((field) => normalizeLabel(field.label))
+  const order = templateFields(category, accessorySubtype, phoneType).map((field) => normalizeLabel(field.label))
   return [...specs].sort((left, right) => {
     const a = order.indexOf(normalizeLabel(left.label))
     const b = order.indexOf(normalizeLabel(right.label))
@@ -485,9 +575,10 @@ export function groupedDisplaySpecs(
   storage?: string,
   accessorySubtype?: AccessorySubtype | '' | null,
 ) {
-  const map = specMap(product.specs || [], product.category, accessorySubtype)
+  const phoneType = product.category === 'phone' ? phoneTypeFromSpecs(product.specs) : ''
+  const map = specMap(product.specs || [], product.category, accessorySubtype, phoneType)
   const used = new Set<string>()
-  const groups = specGroupsFor(product.category, accessorySubtype)
+  const groups = specGroupsFor(product.category, accessorySubtype, phoneType)
     .map((group) => {
       const rows = group.fields
         .map((field) => {
@@ -508,7 +599,7 @@ export function groupedDisplaySpecs(
 
   const leftovers = (product.specs || [])
     .map((row) => ({
-      label: canonicalSpecLabel(product.category, row.label, accessorySubtype),
+      label: canonicalSpecLabel(product.category, row.label, accessorySubtype, phoneType),
       value: specValueForStorage(row.label, row.value, storage),
     }))
     .filter((row) => {

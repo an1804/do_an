@@ -84,8 +84,9 @@ export function specCopyFromProduct(product: AdminProduct): SpecCopyPayload {
   const category = String(product.category)
   const catalogProduct = asCatalogProduct(product)
   const accessorySubtype = category === 'accessory' ? accessorySubtypeSlugFromProduct(product) : ''
-  const split = splitSpecsForAdmin(category, product.specs, accessorySubtype)
-  const allowedLabels = new Set(adminTemplateFields(category, accessorySubtype).map((field) => field.label))
+  const phoneType = category === 'phone' ? readPhoneFormAttrs(catalogProduct).type : ''
+  const split = splitSpecsForAdmin(category, product.specs, accessorySubtype, phoneType)
+  const allowedLabels = new Set(adminTemplateFields(category, accessorySubtype, phoneType).map((field) => field.label))
   const templateValues = Object.fromEntries(
     Object.entries(split.values).filter(
       ([label, value]) =>
@@ -118,6 +119,7 @@ export function specCopyFieldCount(payload: SpecCopyPayload) {
       payload.phoneAttrs.type,
       payload.phoneAttrs.series,
       payload.phoneAttrs.ram,
+      payload.phoneAttrs.screen,
       payload.phoneAttrs.resolution,
       payload.phoneAttrs.refresh,
       payload.phoneAttrs.charging,

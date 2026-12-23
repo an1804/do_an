@@ -23,6 +23,7 @@ function hasActiveFilters(filters: PhoneFilterState) {
   return (
     filters.types.length +
       filters.rams.length +
+      (filters.screens?.length || 0) +
       filters.resolutions.length +
       filters.refresh.length +
       filters.storages.length +

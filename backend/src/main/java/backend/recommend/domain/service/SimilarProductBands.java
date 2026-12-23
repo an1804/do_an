@@ -14,7 +14,8 @@ public final class SimilarProductBands {
             {4_000_000, 7_000_000},
             {7_000_000, 13_000_000},
             {13_000_000, 20_000_000},
-            {20_000_000, Long.MAX_VALUE}
+            {20_000_000, 30_000_000},
+            {30_000_000, Long.MAX_VALUE}
     };
     private static final long[][] LAPTOP = {
             {0, 10_000_000},

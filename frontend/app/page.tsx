@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import DualPromoBanner from '@/components/home/DualPromoBanner'
+import HomeGarland from '@/components/home/HomeGarland'
 import HomeHero from '@/components/home/HomeHero'
+import HomeSnowfall from '@/components/home/HomeSnowfall'
 import PromoSection from '@/components/home/PromoSection'
 import SafeBannerImage from '@/components/home/SafeBannerImage'
 import RecentlyViewedBar from '@/components/product/RecentlyViewedBar'
@@ -21,13 +23,16 @@ export default async function HomePage() {
 
   return (
     <ShopShell>
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col pb-5 pt-3">
+      <div className="home-season-page">
+        <HomeSnowfall />
+        <HomeGarland />
+        <main className="home-season-main relative z-10 mx-auto flex w-full max-w-[1200px] flex-col pb-5 pt-3">
         <HomeHero />
         <RecentlyViewedBar />
         <PromoSection products={products} />
         <DualPromoBanner />
         <div className="mt-5 flex w-full flex-col gap-5">
-          <div className="w-fit font-header text-[24px] font-bold leading-9 text-[#252A31]">Khuyến mãi Thiết bị văn phòng</div>
+          <div className="home-season-heading w-fit font-header text-[24px] font-bold leading-9 text-[#252A31]">Khuyến mãi Thiết bị văn phòng</div>
           <Link
             href="/products?category=laptop"
             aria-label="Khuyến mãi thiết bị văn phòng, xem laptop"
@@ -43,7 +48,7 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="mt-5 flex w-full flex-col gap-5">
-          <div className="w-fit font-header text-[24px] font-bold leading-9 text-[#252A31]">Gian hàng ưu đãi</div>
+          <div className="home-season-heading w-fit font-header text-[24px] font-bold leading-9 text-[#252A31]">Gian hàng ưu đãi</div>
           <div className="flex h-[467.12px] w-full justify-between">
             {SHOP_BANNERS.map((banner) => (
               <Link
@@ -117,7 +122,8 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </main>
+        </main>
+      </div>
     </ShopShell>
   )
 }

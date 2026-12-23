@@ -51,6 +51,43 @@ public final class SimilarProductProfile {
         return subtypeFromText(hay);
     }
 
+    public static boolean foldablePhone(Product product) {
+        if (product == null || !"phone".equals(fold(product.category()))) {
+            return false;
+        }
+        String type = fold(specValue(product.specs(), "Loại sản phẩm"));
+        if (type.contains("gap") || type.contains("fold")) {
+            return true;
+        }
+        String series = fold(specValue(product.specs(), "Series"));
+        if (containsAny(series, "iphone-duo", "galaxy-z", "find-n")) {
+            return true;
+        }
+        String hay = fold(safe(product.slug()) + " " + safe(product.name()) + " " + safe(product.shortDescription()));
+        if (containsAny(hay, "fold", "flip", "duo", "find n", "gap")) {
+            return true;
+        }
+        return screenInches(product) >= 7.6;
+    }
+
+    public static boolean featurePhone(Product product) {
+        if (product == null || !"phone".equals(fold(product.category()))) {
+            return false;
+        }
+        if (foldablePhone(product)) {
+            return false;
+        }
+        String type = fold(specValue(product.specs(), "Loại sản phẩm"));
+        if (type.contains("pho thong") || type.contains("feature")) {
+            return true;
+        }
+        if (!type.isBlank()) {
+            return false;
+        }
+        double inches = screenInches(product);
+        return inches > 0 && inches < 4;
+    }
+
     public static String laptopType(Product product) {
         if (product == null) {
             return "office";
@@ -181,6 +218,35 @@ public final class SimilarProductProfile {
             out.append(' ').append(spec.value() == null ? "" : spec.value());
         }
         return out.toString();
+    }
+
+    private static double screenInches(Product product) {
+        double fromSpec = maxInch(specValue(product.specs(), "Màn hình"));
+        if (fromSpec > 0) {
+            return fromSpec;
+        }
+        return maxInch(product.shortDescription());
+    }
+
+    private static double maxInch(String text) {
+        if (text == null || text.isBlank()) {
+            return 0;
+        }
+        double max = 0;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(\\d+(?:[.,]\\d+)?)\\s*inch", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(text);
+        while (matcher.find()) {
+            double size = Double.parseDouble(matcher.group(1).replace(',', '.'));
+            if (size >= 1.5 && size <= 10 && size > max) {
+                max = size;
+            }
+        }
+        return max;
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
 
     private static boolean isApple(String brand) {

@@ -20,8 +20,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const product = await fetchProductBySlug(slug)
   if (!product) notFound()
   const [frequentlyBought, compatibleAccessories, related] = await Promise.all([
-    fetchFrequentlyBoughtTogether(slug, 8),
-    fetchCompatibleAccessories(slug, 16),
+    fetchFrequentlyBoughtTogether(slug, 6),
+    fetchCompatibleAccessories(slug, 6),
     fetchSimilarProducts(slug, 16),
   ])
 

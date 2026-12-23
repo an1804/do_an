@@ -114,7 +114,7 @@ export default function PromoSection({ products: catalog }: { products: Product[
   return (
     <section>
       <div className="py-5">
-        <h2 className="font-header text-[24px] font-bold leading-9 text-[#252A31]">Khuyến mãi online</h2>
+        <h2 className="home-season-heading font-header text-[24px] font-bold leading-9 text-[#252A31]">Khuyến mãi online</h2>
       </div>
       <div className="flex w-full flex-col overflow-hidden rounded-[16px] bg-white">
         <div className="flex h-[59px] w-full shrink-0 items-center border-b border-[#E5E7EB]">

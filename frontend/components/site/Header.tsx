@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { CartIcon, UserIcon, VoucherIcon } from '@/components/product/CategoryIcons'
 import SearchBox from '@/components/site/SearchBox'
@@ -10,6 +11,7 @@ import { getAccountPath } from '@/lib/auth'
 import { listPublicActiveVouchers } from '@/lib/vouchers'
 
 export default function Header() {
+  const pathname = usePathname()
   const { user, isLoading, logout, openAuthPrompt } = useAuth()
   const { count, addPulse } = useCart()
   const accountPath = user ? getAccountPath(user.role) : '/login'
@@ -54,7 +56,16 @@ export default function Header() {
 
   return (
     <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-4 px-4">
-      <Link href="/" className="shrink-0 whitespace-nowrap font-header text-2xl font-extrabold leading-none tracking-tight">
+      <Link
+        href="/"
+        className="shrink-0 whitespace-nowrap font-header text-2xl font-extrabold leading-none tracking-tight"
+        onClick={(event) => {
+          if (pathname === '/') {
+            event.preventDefault()
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+          }
+        }}
+      >
         thegioicongnghe
       </Link>
       <div className="flex min-w-0 flex-1 items-center gap-3">

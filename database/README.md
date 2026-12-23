@@ -67,6 +67,10 @@ Migrations here are the **documented schema contract** (and for fresh/manual set
 - `20261222_product_variant_original_price.sql` — giá gốc theo từng SKU/dung lượng
 - `20261222_product_variant_image.sql` — ảnh đại diện theo SKU/màu
 - `20261223_inventory_stock_request.sql` — lệnh chỉnh tồn Seller chờ Admin duyệt
+- `20261223_fill_phone_series_specs.sql` — gán series điện thoại cho bộ lọc
+- `20261223_fill_battery_capacity_specs.sql` — điền dung lượng pin
+- `20261224_fill_phone_screen_size.sql` — khôi phục kích thước inch trên thông số màn hình điện thoại
+- `20261224_phone_fold_type_and_price_band.sql` — gán loại Điện thoại gập cho máy gập
 
 Apply manually when needed:
 

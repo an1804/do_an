@@ -35,10 +35,11 @@ import {
   CHARGING_OPTIONS,
   EMPTY_PHONE_FORM_ATTRS,
   PHONE_TYPES,
-  RAM_OPTIONS as PHONE_RAM_OPTIONS,
+  ramOptionsForPhoneType,
   REFRESH_OPTIONS,
-  RESOLUTION_OPTIONS,
-  STORAGE_OPTIONS as PHONE_STORAGE_OPTIONS,
+  resolutionOptionsForPhoneType,
+  screenSizeOptionsForPhoneType,
+  storageOptionsForPhoneType,
   phoneChargesFromSpec,
   readPhoneFormAttrs,
   seriesForBrand,
@@ -394,7 +395,15 @@ export default function AdminProductForm({
   const [monitorAttrs, setMonitorAttrs] = useState<MonitorFormAttrs>(() => readMonitorFormAttrs(product))
   const capacityCategory = category === 'phone' || category === 'laptop' || category === 'tablet'
   const storageOptions =
-    category === 'laptop' ? LAPTOP_STORAGE_OPTIONS : category === 'tablet' ? TABLET_STORAGE_OPTIONS : PHONE_STORAGE_OPTIONS
+    category === 'laptop'
+      ? LAPTOP_STORAGE_OPTIONS
+      : category === 'tablet'
+        ? TABLET_STORAGE_OPTIONS
+        : storageOptionsForPhoneType(phoneAttrs.type)
+  const phoneRamOptions = ramOptionsForPhoneType(phoneAttrs.type)
+  const phoneScreenOptions = screenSizeOptionsForPhoneType(phoneAttrs.type)
+  const phoneResolutionOptions = resolutionOptionsForPhoneType(phoneAttrs.type)
+  const featurePhone = category === 'phone' && phoneAttrs.type === 'feature'
   const [selectedStorages, setSelectedStorages] = useState<string[]>(() => initialStorages(product))
   const [storagePrices, setStoragePrices] = useState<Record<string, string>>(() => initialStoragePrices(product))
   const [storageOriginals, setStorageOriginals] = useState<Record<string, string>>(() => initialStorageOriginals(product))
@@ -414,6 +423,7 @@ export default function AdminProductForm({
     product?.category || 'phone',
     product?.specs,
     product ? accessorySubtypeSlugFromProduct(product) : '',
+    product?.category === 'phone' ? readPhoneFormAttrs(product).type : '',
   )
   const [templateValues, setTemplateValues] = useState<Record<string, string>>(initialSplit.values)
   const [specs, setSpecs] = useState<SpecRow[]>(
@@ -610,7 +620,7 @@ export default function AdminProductForm({
   const hasFilledSpecContent = () => {
     if (Object.values(templateValues).some((value) => value.trim())) return true
     if (specs.some((row) => row.label.trim() || row.value.trim())) return true
-    if (category === 'phone' && (phoneAttrs.type || phoneAttrs.series.length || phoneAttrs.ram || phoneAttrs.resolution || phoneAttrs.refresh || phoneAttrs.charging.length)) {
+    if (category === 'phone' && (phoneAttrs.type || phoneAttrs.series.length || phoneAttrs.ram || phoneAttrs.screen || phoneAttrs.resolution || phoneAttrs.refresh || phoneAttrs.charging.length)) {
       return true
     }
     if (category === 'laptop' && (laptopAttrs.types.length || laptopAttrs.ram || laptopAttrs.cpu || laptopAttrs.screen || laptopAttrs.gpu)) {
@@ -733,7 +743,11 @@ export default function AdminProductForm({
       setError('Đồng hồ thông minh cần chọn loại sản phẩm')
       return
     }
-    if (category === 'phone' && (!phoneAttrs.type || !phoneAttrs.ram)) {
+    if (category === 'phone' && !phoneAttrs.type) {
+      setError('Điện thoại cần chọn loại sản phẩm')
+      return
+    }
+    if (category === 'phone' && phoneAttrs.type !== 'feature' && !phoneAttrs.ram) {
       setError('Điện thoại cần chọn loại và RAM')
       return
     }
@@ -828,6 +842,7 @@ export default function AdminProductForm({
     const nextSpecs = mergeAdminSpecs({
       category,
       accessorySubtype,
+      phoneType: category === 'phone' ? phoneAttrs.type : '',
       templateValues,
       extras: cleanedSpecs,
       managedSpecs,
@@ -995,7 +1010,22 @@ export default function AdminProductForm({
                   <select
                     className={inputClass}
                     value={phoneAttrs.type}
-                    onChange={(e) => patchPhone({ type: e.target.value })}
+                    onChange={(e) => {
+                      const nextType = e.target.value
+                      const nextRamOptions = ramOptionsForPhoneType(nextType)
+                      const nextScreenOptions = screenSizeOptionsForPhoneType(nextType)
+                      const nextResolutionOptions = resolutionOptionsForPhoneType(nextType)
+                      const nextStorages = storageOptionsForPhoneType(nextType)
+                      patchPhone({
+                        type: nextType,
+                        ram: nextRamOptions.includes(phoneAttrs.ram) ? phoneAttrs.ram : '',
+                        screen: nextScreenOptions.includes(phoneAttrs.screen) ? phoneAttrs.screen : '',
+                        resolution: nextResolutionOptions.includes(phoneAttrs.resolution) ? phoneAttrs.resolution : '',
+                        refresh: nextType === 'feature' ? '' : phoneAttrs.refresh,
+                        charging: nextType === 'feature' ? [] : phoneAttrs.charging,
+                      })
+                      setSelectedStorages((current) => current.filter((item) => nextStorages.includes(item)))
+                    }}
                   >
                     <option value="">Chọn loại</option>
                     {PHONE_TYPES.map((item) => (
@@ -1027,14 +1057,14 @@ export default function AdminProductForm({
                   </p>
                 )}
                 <label className="font-medium">
-                  RAM *
+                  {featurePhone ? 'RAM' : 'RAM *'}
                   <select
                     className={inputClass}
                     value={phoneAttrs.ram}
                     onChange={(e) => patchPhone({ ram: e.target.value })}
                   >
-                    <option value="">Chọn RAM</option>
-                    {PHONE_RAM_OPTIONS.map((item) => (
+                    <option value="">{featurePhone ? 'Không bắt buộc' : 'Chọn RAM'}</option>
+                    {phoneRamOptions.map((item) => (
                       <option key={item} value={item}>
                         {item}
                       </option>
@@ -1042,8 +1072,25 @@ export default function AdminProductForm({
                   </select>
                 </label>
                 <p className="self-end text-[12px] font-normal text-[#667085] sm:col-span-1">
-                  Dung lượng bán setup ở mục phiên bản bên dưới.
+                  {featurePhone
+                    ? 'Máy phổ thông dùng RAM MB. Dung lượng bán setup ở mục phiên bản bên dưới.'
+                    : 'Dung lượng bán setup ở mục phiên bản bên dưới.'}
                 </p>
+                <label className="font-medium">
+                  Kích thước màn hình
+                  <select
+                    className={inputClass}
+                    value={phoneAttrs.screen}
+                    onChange={(e) => patchPhone({ screen: e.target.value })}
+                  >
+                    <option value="">Chọn kích thước</option>
+                    {[...new Set([phoneAttrs.screen, ...phoneScreenOptions].filter(Boolean))].map((item) => (
+                      <option key={item} value={item}>
+                        {item} inch
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="font-medium">
                   Độ phân giải
                   <select
@@ -1052,39 +1099,43 @@ export default function AdminProductForm({
                     onChange={(e) => patchPhone({ resolution: e.target.value })}
                   >
                     <option value="">Chọn độ phân giải</option>
-                    {RESOLUTION_OPTIONS.map((item) => (
+                    {phoneResolutionOptions.map((item) => (
                       <option key={item} value={item}>
                         {item}
                       </option>
                     ))}
                   </select>
                 </label>
-                <label className="font-medium">
-                  Tần số quét
-                  <select
-                    className={inputClass}
-                    value={phoneAttrs.refresh}
-                    onChange={(e) => patchPhone({ refresh: e.target.value })}
-                  >
-                    <option value="">Chọn tần số</option>
-                    {REFRESH_OPTIONS.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="sm:col-span-2">
-                  <MultiCheckGroup
-                    title="Pin & sạc"
-                    options={CHARGING_OPTIONS}
-                    values={phoneAttrs.charging}
-                    onChange={(charging) => patchPhone({ charging })}
-                  />
-                  <p className="mt-1 text-[12px] font-normal text-[#667085]">
-                    Chọn được nhiều kiểu. Mô tả sạc hiện cho khách nằm ở ô Sạc bên dưới.
-                  </p>
-                </div>
+                {featurePhone ? null : (
+                  <label className="font-medium">
+                    Tần số quét
+                    <select
+                      className={inputClass}
+                      value={phoneAttrs.refresh}
+                      onChange={(e) => patchPhone({ refresh: e.target.value })}
+                    >
+                      <option value="">Chọn tần số</option>
+                      {REFRESH_OPTIONS.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {featurePhone ? null : (
+                  <div className="sm:col-span-2">
+                    <MultiCheckGroup
+                      title="Pin & sạc"
+                      options={CHARGING_OPTIONS}
+                      values={phoneAttrs.charging}
+                      onChange={(charging) => patchPhone({ charging })}
+                    />
+                    <p className="mt-1 text-[12px] font-normal text-[#667085]">
+                      Chọn được nhiều kiểu. Mô tả sạc hiện cho khách nằm ở ô Sạc bên dưới.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           ) : null}
@@ -1761,9 +1812,9 @@ export default function AdminProductForm({
               {copyNotice ? <p className="mt-2 text-[12px] text-[#027A48]">{copyNotice}</p> : null}
             </div>
             <div className="mt-3 flex flex-col gap-4">
-              {specGroupsFor(category, accessorySubtype).map((group) => {
+              {specGroupsFor(category, accessorySubtype, phoneAttrs.type).map((group) => {
                 const fields = group.fields.filter((field) =>
-                  adminTemplateFields(category, accessorySubtype).some((item) => item.label === field.label),
+                  adminTemplateFields(category, accessorySubtype, phoneAttrs.type).some((item) => item.label === field.label),
                 )
                 if (fields.length === 0) return null
                 return (

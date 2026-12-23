@@ -3,13 +3,17 @@ import Link from 'next/link'
 
 export default function TopPromoBar() {
   return (
-    <Link href="/products" className="block bg-primary" aria-label="Khuyến mãi tháng 10">
+    <Link
+      href="/products"
+      className="flex h-[44px] w-full justify-center bg-[#FFF0DD]"
+      aria-label="Tất niên hoành tráng, chiết khấu ngập tràn"
+    >
       <Image
         src="/banners/top-promo.png"
-        alt="Khuyến mãi tháng 10"
-        width={2400}
-        height={88}
-        className="h-auto w-full"
+        alt="Tất niên hoành tráng, chiết khấu ngập tràn"
+        width={3600}
+        height={132}
+        className="top-promo-image"
         unoptimized
         priority
       />

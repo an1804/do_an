@@ -108,3 +108,150 @@ body {
 .cart-toast-enter {
   animation: cart-toast-in 0.25s ease-out;
 }
+
+/* Same display as the source banner: 44px tall, up to 1200px wide. */
+.top-promo-image {
+  width: min(100%, 1200px);
+  height: 44px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.home-season-page {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  background-color: #f7f1e6;
+  background-image: url('/banners/home-season-pattern.svg?v=3');
+  background-repeat: repeat;
+  background-position: 0 0;
+  background-size: 280px 280px;
+  background-attachment: scroll;
+  /* Giữ khoảng cách cũ của khối 5T: pb-5 + pb-24 + mt-5, nền theme phủ tới footer. */
+  padding-bottom: calc(6rem + 1.25rem);
+}
+
+body:has(.home-season-page) .flex.flex-1.flex-col.pb-24 {
+  padding-bottom: 0;
+}
+
+body:has(.home-season-page) footer {
+  margin-top: 0;
+}
+
+.home-season-page > main {
+  padding-top: 92px;
+}
+
+.home-garland {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  height: 84px;
+  transform: translateX(-50%);
+}
+
+.home-garland-tile {
+  position: relative;
+  flex: none;
+  width: 720px;
+  height: 84px;
+}
+
+.home-garland-tile img {
+  display: block;
+  width: 720px;
+  height: 84px;
+}
+
+.home-garland-bulb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  animation: home-garland-twinkle 1.5s ease-in-out infinite;
+}
+
+.home-garland-bulb-gold {
+  background: #ffd56a;
+  color: #ffd56a;
+  box-shadow: 0 0 8px 2px rgba(255, 208, 90, 0.85);
+}
+
+.home-garland-bulb-red {
+  background: #ff5a4e;
+  color: #ff5a4e;
+  box-shadow: 0 0 8px 2px rgba(255, 80, 70, 0.8);
+}
+
+.home-garland-bulb::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+@keyframes home-garland-twinkle {
+  0%,
+  100% {
+    opacity: 0.42;
+    filter: brightness(0.8);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.35);
+  }
+}
+
+.home-season-page .home-season-heading {
+  color: #252a31;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.home-snowfall {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+}
+
+.home-snowflake {
+  position: absolute;
+  top: -8%;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(122, 86, 28, 0.45), 0 0 6px rgba(255, 255, 255, 0.85);
+  animation-name: home-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes home-snow-fall {
+  from {
+    transform: translate3d(0, -8vh, 0);
+  }
+  to {
+    transform: translate3d(var(--snow-drift, 12px), 112vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-snowfall {
+    display: none;
+  }
+
+  .home-garland-bulb {
+    animation: none;
+    opacity: 1;
+    filter: none;
+  }
+}

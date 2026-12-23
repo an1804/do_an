@@ -211,7 +211,7 @@ export function saleProducts(products: Product[]) {
   return products.filter((product) => Boolean(product.originalPrice))
 }
 
-const CAPACITY_ORDER = ['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB']
+const CAPACITY_ORDER = ['4 MB', '8 MB', '16 MB', '32 MB', '64 MB', '128 MB', '32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB']
 
 export function sortStorages(storages: string[]) {
   return [...storages].sort((a, b) => {
@@ -233,7 +233,7 @@ export function storagesFromCapacitySpec(spec: string) {
   const romPart = slash >= 0 ? spec.slice(slash + 1) : spec
   return sortStorages([
     ...new Set(
-      [...romPart.matchAll(/(\d+)\s*(GB|TB)/gi)].map((match) => `${match[1]} ${match[2].toUpperCase()}`),
+      [...romPart.matchAll(/(\d+)\s*(MB|GB|TB)/gi)].map((match) => `${match[1]} ${match[2].toUpperCase()}`),
     ),
   ])
 }
@@ -369,8 +369,8 @@ export function catalogDisplayName(product: Product) {
 
 export function listingName(product: Product, storage: string) {
   const compact = storage.replace(' ', '')
-  if (/(\d+\s*GB|\d+\s*TB)/i.test(product.name)) {
-    return product.name.replace(/(\d+\s*GB|\d+\s*TB)(?!.*\d+\s*(GB|TB))/i, compact)
+  if (/(\d+\s*MB|\d+\s*GB|\d+\s*TB)/i.test(product.name)) {
+    return product.name.replace(/(\d+\s*MB|\d+\s*GB|\d+\s*TB)(?!.*\d+\s*(MB|GB|TB))/i, compact)
   }
   return `${product.name} ${compact}`
 }

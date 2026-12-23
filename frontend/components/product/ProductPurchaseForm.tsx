@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { CartIcon, StarIcon } from '@/components/product/CategoryIcons'
 import ProductImage from '@/components/product/ProductImage'
 import ProductSpecPanel from '@/components/product/ProductSpecPanel'
+import RecentlyViewedBar from '@/components/product/RecentlyViewedBar'
 import TrackProductView from '@/components/product/TrackProductView'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
@@ -806,7 +807,6 @@ export default function ProductPurchaseForm({
           {compat.length > 0 ? (
             <section className="rounded-[12px] bg-white p-4">
               <h2 className="font-header text-[16px] font-bold">Phụ kiện tương thích</h2>
-              <p className="mt-1 text-[13px] text-[#667085]">Ốp / phụ kiện khớp model máy đang xem</p>
               <div className="mt-3 flex flex-col gap-3">
                 {compat.map((item) => (
                   <RecommendCard key={`compat-${item.id}`} product={item} />
@@ -814,17 +814,14 @@ export default function ProductPurchaseForm({
               </div>
             </section>
           ) : null}
+
+          <RecentlyViewedBar variant="product" />
         </aside>
       </div>
 
       {similar.length > 0 ? (
         <section className="cv-auto mt-5 rounded-[12px] bg-white p-4">
-          <h2 className="font-header text-[16px] font-bold">Sản phẩm tương tự</h2>
-          <p className="mt-1 text-[13px] text-[#667085]">
-            {product.category === 'accessory'
-              ? 'Phụ kiện cùng loại, cùng tầm giá'
-              : 'Sản phẩm cùng phân khúc giá, nhiều hãng'}
-          </p>
+          <h2 className="font-header text-[16px] font-bold">Sản phẩm cùng phân khúc</h2>
           <div className="mt-3">
             <RecommendGrid products={similar} keyPrefix="related" />
           </div>

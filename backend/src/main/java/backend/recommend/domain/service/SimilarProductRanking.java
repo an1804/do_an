@@ -55,6 +55,16 @@ public final class SimilarProductRanking {
                 preferred = sameType;
             }
         }
+        if ("phone".equals(category)) {
+            String seedForm = phoneForm(seed);
+            List<Product> sameForm = new ArrayList<>();
+            for (Product candidate : preferred) {
+                if (seedForm.equals(phoneForm(candidate))) {
+                    sameForm.add(candidate);
+                }
+            }
+            preferred = sameForm;
+        }
         if (preferred.isEmpty()) {
             return List.of();
         }
@@ -164,6 +174,16 @@ public final class SimilarProductRanking {
             return "other-" + product.id();
         }
         return brand;
+    }
+
+    private static String phoneForm(Product product) {
+        if (SimilarProductProfile.featurePhone(product)) {
+            return "feature";
+        }
+        if (SimilarProductProfile.foldablePhone(product)) {
+            return "fold";
+        }
+        return "slab";
     }
 
     private static String safe(String value) {

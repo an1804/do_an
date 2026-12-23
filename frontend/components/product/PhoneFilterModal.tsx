@@ -5,14 +5,23 @@ import { useRef, useEffect, type PointerEvent, type ReactNode } from 'react'
 import {
   BATTERY_OPTIONS,
   CHARGING_OPTIONS,
+  FEATURE_BATTERY_OPTIONS,
+  FEATURE_PRICE_CHIPS,
+  FEATURE_PRICE_MAX,
+  FEATURE_PRICE_MIN,
+  FEATURE_SCREEN_OPTIONS,
   PHONE_BRANDS,
   PHONE_TYPES,
   PRICE_CHIPS,
   PRICE_MAX,
   PRICE_MIN,
+  FEATURE_RAM_OPTIONS,
+  FEATURE_RESOLUTION_OPTIONS,
+  FEATURE_STORAGE_OPTIONS,
   RAM_OPTIONS,
   REFRESH_OPTIONS,
   RESOLUTION_OPTIONS,
+  SCREEN_OPTIONS,
   STORAGE_OPTIONS,
   formatFilterPrice,
   seriesForBrand,
@@ -42,30 +51,36 @@ function FilterChip({
   )
 }
 
-function snapPrice(value: number) {
-  const snapped = Math.round(value / 100000) * 100000
-  return Math.min(PRICE_MAX, Math.max(PRICE_MIN, snapped))
+function snapPrice(value: number, boundMin: number, boundMax: number, step: number) {
+  const snapped = Math.round(value / step) * step
+  return Math.min(boundMax, Math.max(boundMin, snapped))
 }
 
 function PriceRangeSlider({
   min,
   max,
+  boundMin,
+  boundMax,
+  step,
   onChange,
 }: {
   min: number
   max: number
+  boundMin: number
+  boundMax: number
+  step: number
   onChange: (next: { priceMin: number; priceMax: number }) => void
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const dragging = useRef<'min' | 'max' | null>(null)
-  const minPercent = ((min - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100
-  const maxPercent = ((max - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100
+  const minPercent = ((min - boundMin) / (boundMax - boundMin)) * 100
+  const maxPercent = ((max - boundMin) / (boundMax - boundMin)) * 100
 
   function valueAt(clientX: number) {
     const rect = trackRef.current?.getBoundingClientRect()
     if (!rect || rect.width === 0) return min
     const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
-    return snapPrice(PRICE_MIN + ratio * (PRICE_MAX - PRICE_MIN))
+    return snapPrice(boundMin + ratio * (boundMax - boundMin), boundMin, boundMax, step)
   }
 
   function apply(kind: 'min' | 'max', clientX: number) {
@@ -159,6 +174,28 @@ export default function PhoneFilterModal({
 
   if (!open) return null
 
+  const featureOnly = draft.types.length === 1 && draft.types[0] === 'feature'
+  const smartphoneOnly = draft.types.length > 0 && !draft.types.includes('feature')
+  const ramOptions = smartphoneOnly ? RAM_OPTIONS : [...FEATURE_RAM_OPTIONS, ...RAM_OPTIONS]
+  const resolutionOptions = smartphoneOnly ? RESOLUTION_OPTIONS : [...FEATURE_RESOLUTION_OPTIONS, ...RESOLUTION_OPTIONS]
+  const storageOptions = smartphoneOnly ? STORAGE_OPTIONS : [...FEATURE_STORAGE_OPTIONS, ...STORAGE_OPTIONS]
+  const screenOptions = featureOnly
+    ? FEATURE_SCREEN_OPTIONS
+    : smartphoneOnly
+      ? SCREEN_OPTIONS.filter((item) => item.key !== 'u4')
+      : SCREEN_OPTIONS
+  const batteryOptions = featureOnly ? FEATURE_BATTERY_OPTIONS : BATTERY_OPTIONS
+  const priceChips = featureOnly ? FEATURE_PRICE_CHIPS : PRICE_CHIPS
+  const priceBoundMin = featureOnly ? FEATURE_PRICE_MIN : PRICE_MIN
+  const priceBoundMax = featureOnly ? FEATURE_PRICE_MAX : PRICE_MAX
+  const priceStep = featureOnly ? 50_000 : 100_000
+  const featureScreenKeys = FEATURE_SCREEN_OPTIONS.map((item) => item.key)
+  const featureBatteryKeys = FEATURE_BATTERY_OPTIONS.map((item) => item.key)
+  const smartphoneBatteryKeys = BATTERY_OPTIONS.map((item) => item.key)
+  const featurePriceKeys = FEATURE_PRICE_CHIPS.map((item) => item.key)
+  const sliderMin = Math.min(Math.max(draft.priceMin, priceBoundMin), priceBoundMax)
+  const sliderMax = Math.min(Math.max(draft.priceMax, priceBoundMin), priceBoundMax)
+
   return (
     <div className="fixed inset-0 z-[80] flex cursor-pointer items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
@@ -212,7 +249,7 @@ export default function PhoneFilterModal({
 
           <Section title="Khoảng giá">
             <div className="flex flex-wrap gap-2">
-              {PRICE_CHIPS.map((item) => (
+              {priceChips.map((item) => (
                 <FilterChip
                   key={item.key}
                   label={item.label}
@@ -221,8 +258,8 @@ export default function PhoneFilterModal({
                     onChange({
                       ...draft,
                       priceKey: item.key,
-                      priceMin: Math.max(item.min, PRICE_MIN),
-                      priceMax: Math.min(item.max, PRICE_MAX),
+                      priceMin: Math.max(item.min, priceBoundMin),
+                      priceMax: Math.min(item.max, priceBoundMax),
                     })
                   }
                 />
@@ -230,13 +267,16 @@ export default function PhoneFilterModal({
             </div>
             <p className="mt-4 font-header text-[13px] text-on-surface-variant">Hoặc chọn mức giá phù hợp với bạn</p>
             <PriceRangeSlider
-              min={draft.priceMin}
-              max={draft.priceMax}
+              min={sliderMin}
+              max={sliderMax}
+              boundMin={priceBoundMin}
+              boundMax={priceBoundMax}
+              step={priceStep}
               onChange={({ priceMin, priceMax }) => onChange({ ...draft, priceKey: '', priceMin, priceMax })}
             />
             <div className="mt-1 flex justify-between font-header text-[13px] text-on-surface-variant">
-              <span>{formatFilterPrice(draft.priceMin)}</span>
-              <span>{formatFilterPrice(draft.priceMax)}</span>
+              <span>{formatFilterPrice(sliderMin)}</span>
+              <span>{formatFilterPrice(sliderMax)}</span>
             </div>
           </Section>
 
@@ -247,67 +287,130 @@ export default function PhoneFilterModal({
                   key={item.key}
                   label={item.label}
                   active={draft.types.includes(item.key)}
-                  onClick={() => onChange({ ...draft, types: toggleFilterValue(draft.types, item.key) })}
+                  onClick={() => {
+                    const types = toggleFilterValue(draft.types, item.key)
+                    const nextFeatureOnly = types.length === 1 && types[0] === 'feature'
+                    const nextSmartphoneOnly = types.length > 0 && !types.includes('feature')
+                    const wasFeatureOnly = draft.types.length === 1 && draft.types[0] === 'feature'
+                    const nextPrice = nextFeatureOnly
+                      ? { priceKey: '', priceMin: FEATURE_PRICE_MIN, priceMax: FEATURE_PRICE_MAX }
+                      : wasFeatureOnly || featurePriceKeys.includes(draft.priceKey)
+                        ? { priceKey: '', priceMin: PRICE_MIN, priceMax: PRICE_MAX }
+                        : { priceKey: draft.priceKey, priceMin: draft.priceMin, priceMax: draft.priceMax }
+                    onChange({
+                      ...draft,
+                      types,
+                      ...nextPrice,
+                      rams: nextFeatureOnly
+                        ? []
+                        : nextSmartphoneOnly
+                          ? draft.rams.filter((value) => RAM_OPTIONS.includes(value))
+                          : draft.rams,
+                      screens: nextFeatureOnly
+                        ? draft.screens.filter((value) => featureScreenKeys.includes(value))
+                        : nextSmartphoneOnly
+                          ? draft.screens.filter((value) => value !== 'u4' && !featureScreenKeys.includes(value))
+                          : draft.screens.filter((value) => !featureScreenKeys.includes(value)),
+                      resolutions: nextFeatureOnly
+                        ? []
+                        : nextSmartphoneOnly
+                          ? draft.resolutions.filter((value) => RESOLUTION_OPTIONS.includes(value))
+                          : draft.resolutions,
+                      storages: nextFeatureOnly
+                        ? []
+                        : nextSmartphoneOnly
+                          ? draft.storages.filter((value) => STORAGE_OPTIONS.includes(value))
+                          : draft.storages,
+                      refresh: nextFeatureOnly ? [] : draft.refresh,
+                      charging: nextFeatureOnly ? [] : draft.charging,
+                      batteries: nextFeatureOnly
+                        ? draft.batteries.filter((value) => featureBatteryKeys.includes(value))
+                        : nextSmartphoneOnly
+                          ? draft.batteries.filter((value) => smartphoneBatteryKeys.includes(value))
+                          : draft.batteries.filter((value) => smartphoneBatteryKeys.includes(value)),
+                    })
+                  }}
                 />
               ))}
             </div>
           </Section>
 
-          <Section title="RAM">
+          {featureOnly ? null : (
+            <Section title="RAM">
+              <div className="flex flex-wrap gap-2">
+                {ramOptions.map((item) => (
+                  <FilterChip
+                    key={item}
+                    label={item}
+                    active={draft.rams.includes(item)}
+                    onClick={() => onChange({ ...draft, rams: toggleFilterValue(draft.rams, item) })}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
+
+          <Section title="Kích thước màn hình">
             <div className="flex flex-wrap gap-2">
-              {RAM_OPTIONS.map((item) => (
+              {screenOptions.map((item) => (
                 <FilterChip
-                  key={item}
-                  label={item}
-                  active={draft.rams.includes(item)}
-                  onClick={() => onChange({ ...draft, rams: toggleFilterValue(draft.rams, item) })}
+                  key={item.key}
+                  label={item.label}
+                  active={draft.screens.includes(item.key)}
+                  onClick={() => onChange({ ...draft, screens: toggleFilterValue(draft.screens, item.key) })}
                 />
               ))}
             </div>
           </Section>
 
-          <Section title="Độ phân giải">
-            <div className="flex flex-wrap gap-2">
-              {RESOLUTION_OPTIONS.map((item) => (
-                <FilterChip
-                  key={item}
-                  label={item}
-                  active={draft.resolutions.includes(item)}
-                  onClick={() => onChange({ ...draft, resolutions: toggleFilterValue(draft.resolutions, item) })}
-                />
-              ))}
-            </div>
-          </Section>
+          {featureOnly ? null : (
+            <Section title="Độ phân giải">
+              <div className="flex flex-wrap gap-2">
+                {resolutionOptions.map((item) => (
+                  <FilterChip
+                    key={item}
+                    label={item}
+                    active={draft.resolutions.includes(item)}
+                    onClick={() => onChange({ ...draft, resolutions: toggleFilterValue(draft.resolutions, item) })}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
 
-          <Section title="Tần số quét">
-            <div className="flex flex-wrap gap-2">
-              {REFRESH_OPTIONS.map((item) => (
-                <FilterChip
-                  key={item}
-                  label={item}
-                  active={draft.refresh.includes(item)}
-                  onClick={() => onChange({ ...draft, refresh: toggleFilterValue(draft.refresh, item) })}
-                />
-              ))}
-            </div>
-          </Section>
+          {featureOnly ? null : (
+            <Section title="Tần số quét">
+              <div className="flex flex-wrap gap-2">
+                {REFRESH_OPTIONS.map((item) => (
+                  <FilterChip
+                    key={item}
+                    label={item}
+                    active={draft.refresh.includes(item)}
+                    onClick={() => onChange({ ...draft, refresh: toggleFilterValue(draft.refresh, item) })}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
 
-          <Section title="Dung lượng lưu trữ">
-            <div className="flex flex-wrap gap-2">
-              {STORAGE_OPTIONS.map((item) => (
-                <FilterChip
-                  key={item}
-                  label={item}
-                  active={draft.storages.includes(item)}
-                  onClick={() => onChange({ ...draft, storages: toggleFilterValue(draft.storages, item) })}
-                />
-              ))}
-            </div>
-          </Section>
+          {featureOnly ? null : (
+            <Section title="Dung lượng lưu trữ">
+              <div className="flex flex-wrap gap-2">
+                {storageOptions.map((item) => (
+                  <FilterChip
+                    key={item}
+                    label={item}
+                    active={draft.storages.includes(item)}
+                    onClick={() => onChange({ ...draft, storages: toggleFilterValue(draft.storages, item) })}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
 
           <Section title="Dung lượng pin">
             <div className="flex flex-wrap gap-2">
-              {BATTERY_OPTIONS.map((item) => (
+              {batteryOptions.map((item) => (
                 <FilterChip
                   key={item.key}
                   label={item.label}
@@ -318,18 +421,20 @@ export default function PhoneFilterModal({
             </div>
           </Section>
 
-          <Section title="Pin & sạc">
-            <div className="flex flex-wrap gap-2">
-              {CHARGING_OPTIONS.map((item) => (
-                <FilterChip
-                  key={item.key}
-                  label={item.label}
-                  active={draft.charging.includes(item.key)}
-                  onClick={() => onChange({ ...draft, charging: toggleFilterValue(draft.charging, item.key) })}
-                />
-              ))}
-            </div>
-          </Section>
+          {featureOnly ? null : (
+            <Section title="Pin & sạc">
+              <div className="flex flex-wrap gap-2">
+                {CHARGING_OPTIONS.map((item) => (
+                  <FilterChip
+                    key={item.key}
+                    label={item.label}
+                    active={draft.charging.includes(item.key)}
+                    onClick={() => onChange({ ...draft, charging: toggleFilterValue(draft.charging, item.key) })}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center justify-center gap-3 border-t border-outline-variant px-6 py-4">
