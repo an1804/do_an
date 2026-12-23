@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({})
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -33,6 +34,14 @@ export default function LoginPage() {
       router.replace(getRedirectPath(user.role))
     }
   }, [isAuthenticated, isSessionLoading, router, user])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('reset') === '1') {
+      setInfo('Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.')
+    }
+  }, [])
 
   const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
   const isPhone = (value: string) => /^(0|\+84)[0-9]{9}$/.test(value)
@@ -71,6 +80,9 @@ export default function LoginPage() {
       {error ? (
         <p className="mt-4 rounded-md bg-error-container px-3 py-2 text-sm text-error">{error}</p>
       ) : null}
+      {info ? (
+        <p className="mt-4 rounded-md bg-[#ECFDF3] px-3 py-2 text-sm text-[#027A48]">{info}</p>
+      ) : null}
 
       <form className="mt-6 flex flex-col gap-3.5" onSubmit={handleSubmit} noValidate>
         <AuthField
@@ -98,6 +110,11 @@ export default function LoginPage() {
             setFieldErrors((prev) => ({ ...prev, password: undefined }))
           }}
         />
+        <div className="flex justify-end">
+          <Link href="/forgot-password" className="text-[13px] font-medium hover:underline" style={{ color: AUTH_ACCENT }}>
+            Quên mật khẩu?
+          </Link>
+        </div>
         <button
           type="submit"
           disabled={isSubmitting}

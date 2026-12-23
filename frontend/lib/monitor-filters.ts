@@ -35,7 +35,7 @@ export const MONITOR_BRANDS = [
   { slug: 'xiaomi', label: 'Xiaomi', src: '/brands/xiaomi.png' },
 ]
 
-export const MONITOR_SIZES = [{ slug: '27', label: '27 inch' }]
+export const MONITOR_SIZES: { slug: string; label: string }[] = []
 
 export const MONITOR_EXTRAS = [
   { slug: 'gaming', label: 'Gaming' },
@@ -102,13 +102,17 @@ function monitorPanel(product: Product) {
 }
 
 function monitorResolution(product: Product) {
-  const value = `${specValue(product, 'Tấm nền')} ${product.name}`.toLowerCase()
+  const fromSpec = keysFromSpecLabels(specValue(product, MONITOR_RESOLUTION_SPEC), RESOLUTION_OPTIONS)[0]
+  if (fromSpec) return fromSpec
+  const value = `${specValue(product, 'Tấm nền')} ${specValue(product, MONITOR_RESOLUTION_SPEC)} ${product.name}`.toLowerCase()
   if (value.includes('3840') || value.includes('4k') || value.includes('uhd')) return '4k'
   if (value.includes('2560') || value.includes('2k') || value.includes('qhd')) return '2k'
   return 'fhd'
 }
 
 export function monitorTypes(product: Product) {
+  const typed = keysFromSpecLabels(specValue(product, MONITOR_TYPE_SPEC), MONITOR_TYPES)
+  if (typed.length > 0) return typed
   const name = product.name.toLowerCase()
   const hz = Number((specValue(product, 'Tần số quét').match(/(\d+)/) || [])[1] || 0)
   const types: string[] = []
@@ -142,4 +146,119 @@ export function applyMonitorFilters(products: Product[], filters: MonitorFilterS
     if (filters.panels.length > 0 && !filters.panels.includes(monitorPanel(product))) return false
     return true
   })
+}
+
+export const MONITOR_TYPE_SPEC = 'Loại sản phẩm'
+export const MONITOR_SIZE_SPEC = 'Kích thước'
+export const MONITOR_REFRESH_SPEC = 'Tần số quét'
+export const MONITOR_PANEL_SPEC = 'Tấm nền'
+export const MONITOR_RESOLUTION_SPEC = 'Độ phân giải'
+
+const MONITOR_MANAGED_LABELS = [
+  MONITOR_TYPE_SPEC,
+  MONITOR_SIZE_SPEC,
+  MONITOR_REFRESH_SPEC,
+  MONITOR_PANEL_SPEC,
+  MONITOR_RESOLUTION_SPEC,
+].map((label) => label.toLowerCase())
+
+type SpecLike = { label: string; value: string }
+
+type MonitorProductLike = {
+  category: string
+  name?: string
+  specs?: SpecLike[] | null
+}
+
+export type MonitorFormAttrs = {
+  types: string[]
+  screen: string
+  resolution: string
+  refresh: string
+  panel: string
+}
+
+export const EMPTY_MONITOR_FORM_ATTRS: MonitorFormAttrs = {
+  types: [],
+  screen: '',
+  resolution: '',
+  refresh: '',
+  panel: '',
+}
+
+function keysFromSpecLabels(raw: string, options: { key: string; label: string }[]) {
+  const values = raw
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+  if (!values.length) return [] as string[]
+  return options.filter((option) => values.includes(option.label.toLowerCase())).map((option) => option.key)
+}
+
+export function stripMonitorManagedSpecs(specs: SpecLike[]) {
+  return specs.filter((row) => !MONITOR_MANAGED_LABELS.includes(row.label.trim().toLowerCase()))
+}
+
+export function readMonitorFormAttrs(product?: MonitorProductLike | null): MonitorFormAttrs {
+  if (!product || String(product.category) !== 'monitor') return { ...EMPTY_MONITOR_FORM_ATTRS }
+  const screenRaw = specValue(product as Product, MONITOR_SIZE_SPEC)
+  const screen =
+    SCREEN_OPTIONS.find((item) => screenRaw.toLowerCase().includes(item.toLowerCase())) ||
+    monitorScreen(product as Product)
+  const refreshRaw = specValue(product as Product, MONITOR_REFRESH_SPEC)
+  const refresh =
+    REFRESH_OPTIONS.find((item) => refreshRaw.toLowerCase().includes(item.toLowerCase())) ||
+    monitorRefresh(product as Product)
+  const panelRaw = specValue(product as Product, MONITOR_PANEL_SPEC).toUpperCase()
+  const panel = PANEL_OPTIONS.find((item) => panelRaw.includes(item)) || monitorPanel(product as Product)
+  const asProduct = {
+    id: '',
+    slug: '',
+    name: product.name || '',
+    category: 'monitor' as const,
+    price: 0,
+    image: '',
+    shortDescription: '',
+    specs: product.specs || [],
+  }
+  const types = keysFromSpecLabels(specValue(asProduct, MONITOR_TYPE_SPEC), MONITOR_TYPES)
+  return {
+    types: types.length > 0 ? types : monitorTypes(asProduct),
+    screen,
+    resolution:
+      keysFromSpecLabels(specValue(asProduct, MONITOR_RESOLUTION_SPEC), RESOLUTION_OPTIONS)[0] ||
+      monitorResolution(asProduct),
+    refresh,
+    panel,
+  }
+}
+
+export function upsertMonitorSpecs(specs: SpecLike[], attrs: MonitorFormAttrs) {
+  const cleaned = stripMonitorManagedSpecs(specs)
+  const next: SpecLike[] = []
+  const types = attrs.types
+    .map((key) => MONITOR_TYPES.find((item) => item.key === key)?.label || '')
+    .filter(Boolean)
+    .join(', ')
+  if (types) next.push({ label: MONITOR_TYPE_SPEC, value: types })
+  if (attrs.screen) next.push({ label: MONITOR_SIZE_SPEC, value: attrs.screen })
+  const resolution = RESOLUTION_OPTIONS.find((item) => item.key === attrs.resolution)?.label || ''
+  if (resolution) next.push({ label: MONITOR_RESOLUTION_SPEC, value: resolution })
+  if (attrs.refresh) next.push({ label: MONITOR_REFRESH_SPEC, value: attrs.refresh })
+  if (attrs.panel) next.push({ label: MONITOR_PANEL_SPEC, value: attrs.panel })
+  return [...next, ...cleaned]
+}
+
+export function monitorAdminLabel(product: MonitorProductLike) {
+  if (String(product.category) !== 'monitor') return ''
+  const attrs = readMonitorFormAttrs(product)
+  const type = attrs.types
+    .map((key) => MONITOR_TYPES.find((item) => item.key === key)?.label || '')
+    .filter(Boolean)[0]
+  if (type && attrs.screen) return `${type} · ${attrs.screen}`
+  return type || attrs.screen || attrs.panel
+}
+
+export function toggleMonitorAttr(list: string[], value: string) {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
 }

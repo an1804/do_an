@@ -14,6 +14,8 @@ public interface SellerStaffJpaRepository extends JpaRepository<SellerStaffEntit
 
     boolean existsBySeller_IdAndAccount_Id(Long sellerId, Long accountId);
 
+    boolean existsByEmployeeCodeIgnoreCase(String employeeCode);
+
     @Query("""
             select s from SellerStaffEntity s
             join fetch s.seller
@@ -29,4 +31,8 @@ public interface SellerStaffJpaRepository extends JpaRepository<SellerStaffEntit
             order by s.staffRole asc, s.account.fullName asc
             """)
     List<SellerStaffEntity> findBySellerId(@Param("sellerId") Long sellerId);
+
+    long countByStoreId(Long storeId);
+
+    Optional<SellerStaffEntity> findByAccount_Id(Long accountId);
 }

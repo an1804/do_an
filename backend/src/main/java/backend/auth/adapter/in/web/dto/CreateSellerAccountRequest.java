@@ -20,4 +20,8 @@ public class CreateSellerAccountRequest {
     @NotBlank(message = "Mat khau khong duoc de trong")
     @Size(min = 6, message = "Mat khau phai co it nhat 6 ky tu")
     private String password;
+
+    @NotBlank(message = "Ma nhan vien khong duoc de trong")
+    @Size(max = 32, message = "Ma nhan vien khong hop le")
+    private String employeeCode;
 }

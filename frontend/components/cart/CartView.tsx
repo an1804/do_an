@@ -1,13 +1,30 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import CartVariantModal from '@/components/cart/CartVariantModal'
+import ProductImage from '@/components/product/ProductImage'
+import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
-import { CART_GIFTS, CART_PROMOS, formatCartPrice } from '@/lib/cart'
-import { createOrder, orderErrorMessage } from '@/lib/orders'
+import { formatCartPrice, type CartItem } from '@/lib/cart'
+import {
+  giftCampaignMatchesBrand,
+  giftCampaignProductLabel,
+  listPublicActiveGiftCampaigns,
+  type GiftCampaign,
+} from '@/lib/gift-vouchers'
+import { productBrand, type ProductCategory } from '@/lib/products'
+import { getCustomerLoyalty, type CustomerLoyalty } from '@/lib/loyalty'
+import { createOrder, orderErrorMessage, rememberOrderPhone } from '@/lib/orders'
+import { readPendingPayment, savePendingPayment } from '@/lib/pending-payment'
 import { defaultPaymentForDelivery, type PaymentMethod } from '@/lib/payment'
+import {
+  calcVoucherDiscount,
+  isVoucherVisibleForTier,
+  listPublicActiveVouchers,
+  type Voucher,
+} from '@/lib/vouchers'
 
 const SHOP_CITY = 'Hà Nội'
 const SHIPPING_CITIES = [
@@ -19,17 +36,11 @@ const SHIPPING_CITIES = [
   'Đà Nẵng',
   'Khác',
 ] as const
-const MEMBER_POINTS = 50_000
 const HANOI_STORES = [
   'Siêu thị Cầu Giấy, Hà Nội',
   'Siêu thị Đống Đa, Hà Nội',
   'Siêu thị Hai Bà Trưng, Hà Nội',
   'Siêu thị Hà Đông, Hà Nội',
-] as const
-const VOUCHERS = [
-  { code: 'TECH100K', label: 'Giảm 100.000đ đơn từ 5 triệu', min: 5_000_000, amount: 100_000 },
-  { code: 'TECH50K', label: 'Giảm 50.000đ đơn từ 2 triệu', min: 2_000_000, amount: 50_000 },
-  { code: 'TECH10', label: 'Giảm 10% tối đa 300.000đ', min: 1_000_000, amount: 0, percent: 10, max: 300_000 },
 ] as const
 
 type ShippingInfo = {
@@ -46,22 +57,6 @@ type AppliedVoucher = {
   code: string
   label: string
   discount: number
-}
-
-function voucherDiscount(code: string, subtotal: number) {
-  const voucher = VOUCHERS.find((item) => item.code === code.toUpperCase())
-  if (!voucher) return { error: 'Mã giảm không hợp lệ' as const }
-  if (subtotal < voucher.min) {
-    return { error: `Đơn tối thiểu ${formatCartPrice(voucher.min)} để dùng mã này` as const }
-  }
-  const percent = 'percent' in voucher ? voucher.percent : 0
-  const max = 'max' in voucher ? voucher.max : undefined
-  let discount = voucher.amount
-  if (percent) {
-    discount = Math.round((subtotal * percent) / 100)
-    if (max) discount = Math.min(discount, max)
-  }
-  return { discount, label: voucher.label, code: voucher.code }
 }
 
 function CircleCheck({ checked }: { checked: boolean }) {
@@ -92,16 +87,20 @@ function RadioDot({ checked }: { checked: boolean }) {
 
 export default function CartView() {
   const router = useRouter()
-  const { items, selectedKeys, setQty, toggleSelect, toggleSelectAll, removeSelected, clear } = useCart()
+  const { user, openAuthPrompt } = useAuth()
+  const isCustomer = user?.role === 'CUSTOMER'
+  const { items, selectedKeys, setQty, toggleSelect, toggleSelectAll, removeSelected, clear, updateVariant } = useCart()
   const [delivery, setDelivery] = useState<'ship' | 'store'>('ship')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('QR_TRANSFER')
-  const [promo, setPromo] = useState(0)
-  const [promoOpen, setPromoOpen] = useState(false)
+  const [giftCampaigns, setGiftCampaigns] = useState<GiftCampaign[]>([])
   const [usePoints, setUsePoints] = useState(false)
+  const [loyalty, setLoyalty] = useState<CustomerLoyalty | null>(null)
   const [shippingOpen, setShippingOpen] = useState(false)
   const [voucherOpen, setVoucherOpen] = useState(false)
+  const [variantItem, setVariantItem] = useState<CartItem | null>(null)
   const [voucherInput, setVoucherInput] = useState('')
   const [voucherError, setVoucherError] = useState('')
+  const [activeVouchers, setActiveVouchers] = useState<Voucher[]>([])
   const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucher | null>(null)
   const [shippingInfo, setShippingInfo] = useState<ShippingInfo | null>(null)
   const [shipTitle, setShipTitle] = useState<'anh' | 'chi'>('anh')
@@ -117,8 +116,13 @@ export default function CartView() {
   const selected = items.filter((item) => selectedKeys.includes(item.key))
   const subtotal = selected.reduce((sum, item) => sum + item.price * item.qty, 0)
   const voucherOff = appliedVoucher?.discount ?? 0
-  const pointsOff = usePoints ? Math.min(MEMBER_POINTS, Math.max(0, subtotal - voucherOff)) : 0
-  const total = Math.max(0, subtotal - voucherOff - pointsOff)
+  const availablePointsVnd = loyalty?.redeemableVnd ?? 0
+  const pointsOff = usePoints ? Math.min(availablePointsVnd, Math.max(0, subtotal - voucherOff)) : 0
+  // Align preview with whole points (same as backend)
+  const redeemUnit = loyalty?.redeemVndPerPoint || 1
+  const alignedPointsOff =
+    usePoints && redeemUnit > 0 ? Math.floor(pointsOff / redeemUnit) * redeemUnit : 0
+  const total = Math.max(0, subtotal - voucherOff - alignedPointsOff)
   const allSelected = items.length > 0 && selectedKeys.length === items.length
 
   useEffect(() => {
@@ -132,14 +136,109 @@ export default function CartView() {
     return () => window.removeEventListener('keydown', onKey)
   }, [shippingOpen, voucherOpen])
 
+  useEffect(() => {
+    let cancelled = false
+    void listPublicActiveGiftCampaigns()
+      .then((rows) => {
+        if (!cancelled) setGiftCampaigns(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setGiftCampaigns([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const giftsForItem = (item: { category?: string; name: string; slug: string; productId: string }) => {
+    if (!item.category) return [] as GiftCampaign[]
+    const brand = productBrand({
+      id: item.productId,
+      slug: item.slug,
+      name: item.name,
+      category: item.category as ProductCategory,
+      price: 0,
+      image: '',
+      shortDescription: '',
+      specs: [],
+    })
+    return giftCampaigns.filter(
+      (campaign) =>
+        campaign.triggerCategorySlug.toLowerCase() === item.category!.toLowerCase() &&
+        giftCampaignMatchesBrand(campaign, brand),
+    )
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        if (user?.role === 'CUSTOMER') {
+          try {
+            const data = await getCustomerLoyalty()
+            if (!cancelled) setLoyalty(data)
+          } catch {
+            if (!cancelled) {
+              setLoyalty(null)
+              setUsePoints(false)
+            }
+          }
+        } else {
+          setLoyalty(null)
+          setUsePoints(false)
+        }
+
+        if (user?.role !== 'CUSTOMER') {
+          if (!cancelled) {
+            setActiveVouchers([])
+            setAppliedVoucher(null)
+          }
+          return
+        }
+
+        const rows = await listPublicActiveVouchers()
+        if (cancelled) return
+        // Backend đã lọc theo JWT; lọc thêm theo hạng loyalty nếu đã có
+        setActiveVouchers(rows)
+      } catch {
+        if (!cancelled) setActiveVouchers([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user?.role])
+
+  const visibleVouchers = useMemo(() => {
+    const tier = loyalty?.membershipTierCode || (user?.role === 'CUSTOMER' ? undefined : 'STANDARD')
+    if (!tier) return activeVouchers
+    return activeVouchers.filter((v) => isVoucherVisibleForTier(v, tier))
+  }, [activeVouchers, loyalty?.membershipTierCode, user?.role])
+
+  useEffect(() => {
+    if (!appliedVoucher) return
+    const stillOk = visibleVouchers.some((v) => v.code === appliedVoucher.code)
+    if (!stillOk) setAppliedVoucher(null)
+  }, [appliedVoucher, visibleVouchers])
+
   const openVoucherForm = () => {
+    if (!isCustomer) {
+      openAuthPrompt()
+      return
+    }
     setVoucherInput(appliedVoucher?.code || '')
     setVoucherError('')
     setVoucherOpen(true)
   }
 
   const applyVoucher = (code: string) => {
-    const result = voucherDiscount(code.trim(), subtotal)
+    const normalized = code.trim().toUpperCase()
+    const voucher = visibleVouchers.find((item) => item.code === normalized)
+    if (!voucher) {
+      setVoucherError('Mã giảm không hợp lệ')
+      return
+    }
+    const result = calcVoucherDiscount(voucher, subtotal)
     if ('error' in result) {
       setVoucherError(result.error)
       return
@@ -215,6 +314,13 @@ export default function CartView() {
       openShippingForm()
       return
     }
+    const pendingQr = readPendingPayment()
+    if (pendingQr) {
+      setPlaceError(
+        `Bạn còn đơn ${pendingQr.code} chưa thanh toán QR. Hãy thanh toán xong (hoặc chờ hết hạn) trước khi đặt đơn mới.`,
+      )
+      return
+    }
     setPlacing(true)
     setPlaceError('')
     try {
@@ -228,7 +334,12 @@ export default function CartView() {
         district: shippingInfo.district,
         address: shippingInfo.detail,
         voucherCode: appliedVoucher?.code,
-        usePoints,
+        usePoints: Boolean(
+          usePoints &&
+            isCustomer &&
+            user?.phone &&
+            shippingInfo.phone.replace(/\D/g, '') === user.phone.replace(/\D/g, ''),
+        ),
         items: selected.map((item) => ({
           productId: item.productId,
           storage: item.storage,
@@ -239,6 +350,11 @@ export default function CartView() {
         })),
       })
       removeSelected()
+      rememberOrderPhone(order.code, order.customerPhone || shippingInfo.phone)
+      const method = String(order.paymentMethod || '').toUpperCase()
+      if (method === 'QR_TRANSFER') {
+        savePendingPayment({ code: order.code, amount: order.total })
+      }
       router.push(`/orders/${order.code}`)
     } catch (error) {
       setPlaceError(orderErrorMessage(error))
@@ -250,7 +366,7 @@ export default function CartView() {
   return (
     <main className="relative mx-auto min-h-screen w-full max-w-[1200px] py-5 text-[14px] text-[#252A31]">
       <Link href="/" className="flex w-full cursor-pointer items-center py-4 font-header text-[24px] font-semibold text-[#111827]">
-        <svg className="mr-2 h-3 w-6 rotate-90" viewBox="0 0 40 40" fill="none" aria-hidden>
+        <svg className="mr-2 h-6 w-6 shrink-0 rotate-180" viewBox="0 0 40 40" fill="none" aria-hidden>
           <path d="M15 11.67 22.74 19.41a.83.83 0 0 1 0 1.18L15 28.33" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         </svg>
         Giỏ hàng
@@ -258,14 +374,13 @@ export default function CartView() {
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl bg-white px-6 py-12 text-center">
-          <div className="flex size-40 items-center justify-center rounded-full bg-[#F2F4F7]">
-            <svg viewBox="0 0 80 80" className="size-24 text-[#98A2B3]" aria-hidden>
-              <path
-                fill="currentColor"
-                d="M24 20h-6l-2 8h48l-6 28H28l-2-8h30l3-14H22l2-6zm6 44a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm24 0a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"
-              />
-            </svg>
-          </div>
+          <img
+            src="/cart-empty.png"
+            alt=""
+            width={280}
+            height={227}
+            className="h-auto w-[220px] object-contain md:w-[280px]"
+          />
           <h2 className="mt-6 font-header text-[24px] font-bold text-[#252A31]">Giỏ hàng trống</h2>
           <p className="mt-2 text-[#667085]">Không có sản phẩm nào trong giỏ hàng</p>
           <Link href="/" className="mt-6 inline-flex h-11 items-center rounded-lg bg-buy-link px-6 font-medium text-white">
@@ -298,7 +413,7 @@ export default function CartView() {
                     </button>
                     <div className="flex w-20 flex-col gap-4">
                       <Link href={`/products/${item.slug}`} className="relative size-20 overflow-hidden">
-                        <Image src={item.image} alt="" width={80} height={80} className="size-20 object-contain" unoptimized />
+                        <ProductImage src={item.image} alt="" width={80} height={80} className="size-20 object-contain" />
                       </Link>
                       <div className="flex items-center justify-between rounded-lg bg-[#F2F4F7]">
                         <button
@@ -330,69 +445,61 @@ export default function CartView() {
                       <Link href={`/products/${item.slug}`} className="line-clamp-1 cursor-pointer">
                         {item.name}
                       </Link>
-                      <div>
-                        <span className="inline-flex items-center gap-2 rounded-lg bg-[#F2F4F7] px-2 py-1 text-[#667085]">
-                          <span className="line-clamp-1 max-w-[154px]">
-                            {[item.storage, item.colorName].filter(Boolean).join('/')}
-                          </span>
-                          <span className="text-[10px]">›</span>
-                        </span>
-                      </div>
+                      {[item.storage, item.colorName].filter(Boolean).length > 0 ? (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setVariantItem(item)}
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#F2F4F7] px-2 py-1 text-[#667085]"
+                          >
+                            <span className="line-clamp-1 max-w-[154px]">
+                              {[item.storage, item.colorName].filter(Boolean).join('/')}
+                            </span>
+                            <svg className="size-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden>
+                              <path
+                                d="M6 3.25 10.75 8 6 12.75"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      ) : null}
                       <p className="font-header text-[16px] font-bold leading-6 text-[#D92D20]">{formatCartPrice(item.price)}</p>
                     </div>
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between rounded-t-lg bg-buy-link-bg px-2 py-1 text-[12px] md:text-[14px]">
+                    <div className="flex items-center rounded-t-lg bg-buy-link-bg px-2 py-1 text-[12px] md:text-[14px]">
                       <p className="font-medium">Dịch vụ đi kèm</p>
-                      <span className="text-buy-link">Đổi ›</span>
                     </div>
                     <div className="rounded-b-lg border border-[#E5E7EB] p-2 text-[12px] text-[#667085]">
                       <p className="font-medium">Gói tiêu chuẩn</p>
                     </div>
                   </div>
 
-                  <div className="relative mt-2 flex w-full flex-col rounded-[12px] border border-[#E5E7EB] bg-white">
-                    <div className="absolute -top-3 left-2 flex w-fit items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-1.5 py-0.5">
-                      <p className="text-[12px] text-buy-link">Quà tặng cùng sản phẩm</p>
-                    </div>
-                    <div className="flex flex-col justify-center gap-3 p-4 pt-5">
-                      {CART_GIFTS.map((gift) => (
-                        <div key={gift} className="grid grid-cols-[max-content_1fr_max-content] items-center gap-2">
-                          <span className="block size-1.5 rounded-full bg-[#D0D5DD]" />
-                          <p className="line-clamp-2 text-[13px] text-[#667085]">{gift}</p>
-                          <p className="text-[12px] text-[#98A2B3]">SL: {item.qty}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mb-4 flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => setPromoOpen((open) => !open)}
-                      className="flex cursor-pointer items-center justify-between rounded-lg bg-buy-link-bg p-2 text-buy-link"
-                    >
-                      <span>{CART_PROMOS.length} khuyến mãi</span>
-                      <span className={promoOpen ? 'rotate-180' : undefined}>▾</span>
-                    </button>
-                    {promoOpen ? (
-                      <div className="mt-2 flex flex-col gap-2 rounded-lg border border-[#E5E7EB] p-2 text-[12px] text-[#667085]">
-                        <p className="font-medium text-[#252A31]">Chọn 1 trong các khuyến mãi</p>
-                        {CART_PROMOS.map((itemPromo, index) => (
-                          <button
-                            key={itemPromo}
-                            type="button"
-                            onClick={() => setPromo(index)}
-                            className="grid cursor-pointer grid-cols-[max-content_auto] items-start gap-2 text-left"
+                  {giftsForItem(item).length > 0 ? (
+                    <div className="relative mb-4 mt-2 flex w-full flex-col rounded-[12px] border border-[#E5E7EB] bg-white">
+                      <div className="absolute -top-3 left-2 flex w-fit items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-1.5 py-0.5">
+                        <p className="text-[12px] text-buy-link">Tặng kèm phiếu mua hàng</p>
+                      </div>
+                      <div className="flex flex-col justify-center gap-3 p-4 pt-5">
+                        {giftsForItem(item).map((campaign) => (
+                          <div
+                            key={campaign.id}
+                            className="grid grid-cols-[max-content_1fr] items-start gap-2"
                           >
-                            <RadioDot checked={promo === index} />
-                            <span>{itemPromo}</span>
-                          </button>
+                            <span className="mt-1.5 block size-1.5 rounded-full bg-[#D0D5DD]" />
+                            <p className="text-[13px] text-[#667085]">{giftCampaignProductLabel(campaign)}</p>
+                          </div>
                         ))}
                       </div>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="mb-4" />
+                  )}
                 </div>
               ))}
 
@@ -475,25 +582,33 @@ export default function CartView() {
                 </span>
                 <span className="shrink-0">›</span>
               </button>
-              <div className="flex items-center justify-between gap-3">
-                <label htmlFor="cart-points-toggle" className="min-w-0 cursor-pointer">
-                  <span className="block">Dùng điểm Quà Tặng VIP</span>
-                  <span className="mt-0.5 block text-[13px] text-[#667085]">
-                    Đang có {formatCartPrice(MEMBER_POINTS)}
-                    {usePoints ? ` · −${formatCartPrice(pointsOff)}` : ''}
-                  </span>
-                </label>
-                <div className="relative inline-block h-[22px] w-[38px] shrink-0">
-                  <input
-                    id="cart-points-toggle"
-                    type="checkbox"
-                    checked={usePoints}
-                    onChange={(event) => setUsePoints(event.target.checked)}
-                    className="peer size-full cursor-pointer appearance-none rounded-full bg-slate-100 transition-colors checked:bg-buy-link"
-                  />
-                  <span className="pointer-events-none absolute left-0 top-1/2 size-5 -translate-y-1/2 rounded-full border border-slate-300 bg-white shadow-sm transition-transform peer-checked:translate-x-[18px] peer-checked:border-buy-link" />
+              {isCustomer && loyalty && loyalty.points > 0 ? (
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="cart-points-toggle" className="min-w-0 cursor-pointer">
+                    <span className="block">Dùng điểm tích lũy</span>
+                    <span className="mt-0.5 block text-[13px] text-[#667085]">
+                      {loyalty.points.toLocaleString('vi-VN')} điểm ≈ {formatCartPrice(availablePointsVnd)}
+                      {usePoints && alignedPointsOff > 0 ? ` · −${formatCartPrice(alignedPointsOff)}` : ''}
+                    </span>
+                  </label>
+                  <div className="relative inline-block h-[22px] w-[38px] shrink-0">
+                    <input
+                      id="cart-points-toggle"
+                      type="checkbox"
+                      checked={usePoints}
+                      onChange={(event) => setUsePoints(event.target.checked)}
+                      className="peer size-full cursor-pointer appearance-none rounded-full bg-slate-100 transition-colors checked:bg-buy-link"
+                    />
+                    <span className="pointer-events-none absolute left-0 top-1/2 size-5 -translate-y-1/2 rounded-full border border-slate-300 bg-white shadow-sm transition-transform peer-checked:translate-x-[18px] peer-checked:border-buy-link" />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <p className="text-[13px] text-[#667085]">
+                  {isCustomer
+                    ? 'Chưa có điểm tích lũy. Điểm được cộng tự động khi đơn hoàn tất.'
+                    : 'Đăng nhập tài khoản khách để dùng điểm tích lũy.'}
+                </p>
+              )}
             </div>
 
             <div className="rounded-2xl bg-white p-4">
@@ -553,17 +668,29 @@ export default function CartView() {
                     <span className="text-[#D92D20]">−{formatCartPrice(voucherOff)}</span>
                   </p>
                 ) : null}
-                {pointsOff > 0 ? (
+                {alignedPointsOff > 0 ? (
                   <p className="flex justify-between text-[#667085]">
-                    <span>Điểm thành viên</span>
-                    <span className="text-[#D92D20]">−{formatCartPrice(pointsOff)}</span>
+                    <span>Điểm tích lũy</span>
+                    <span className="text-[#D92D20]">−{formatCartPrice(alignedPointsOff)}</span>
                   </p>
                 ) : null}
                 <p className="flex justify-between text-[#667085]">
                   <span>Tổng thanh toán</span>
                   <span className="font-bold text-[#D92D20]">{formatCartPrice(total)}</span>
                 </p>
-                {placeError ? <p className="text-[13px] text-[#D92D20]">{placeError}</p> : null}
+                {placeError ? (
+                  <div className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] px-3 py-2 text-[13px] text-[#B42318]">
+                    <p>{placeError}</p>
+                    {readPendingPayment() ? (
+                      <Link
+                        href={`/orders/${encodeURIComponent(readPendingPayment()!.code)}`}
+                        className="mt-1 inline-flex font-semibold text-buy-link underline-offset-2 hover:underline"
+                      >
+                        Đi thanh toán đơn đang chờ →
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : null}
                 <button
                   type="button"
                   disabled={selected.length === 0 || placing}
@@ -711,6 +838,18 @@ export default function CartView() {
         </div>
       ) : null}
 
+      {variantItem ? (
+        <CartVariantModal
+          item={variantItem}
+          items={items}
+          onClose={() => setVariantItem(null)}
+          onConfirm={(next) => {
+            updateVariant(variantItem.key, next)
+            setVariantItem(null)
+          }}
+        />
+      ) : null}
+
       {voucherOpen ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <button
@@ -772,23 +911,29 @@ export default function CartView() {
             ) : null}
             <p className="mt-4 text-[13px] font-medium text-[#344054]">Mã gợi ý</p>
             <ul className="mt-2 flex flex-col gap-2">
-              {VOUCHERS.map((voucher) => {
-                const selected = appliedVoucher?.code === voucher.code
-                return (
-                  <li key={voucher.code}>
-                    <button
-                      type="button"
-                      onClick={() => applyVoucher(voucher.code)}
-                      className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-xl border px-3 py-3 text-left ${
-                        selected ? 'border-buy-link bg-buy-link-bg' : 'border-[#E5E7EB] hover:border-buy-link'
-                      }`}
-                    >
-                      <span className="font-semibold text-buy-link">{voucher.code}</span>
-                      <span className="text-[13px] text-[#667085]">{voucher.label}</span>
-                    </button>
-                  </li>
-                )
-              })}
+              {visibleVouchers.length === 0 ? (
+                <li className="rounded-xl border border-dashed border-[#E5E7EB] px-3 py-4 text-[13px] text-[#667085]">
+                  Hiện không có mã đang chạy.
+                </li>
+              ) : (
+                visibleVouchers.map((voucher) => {
+                  const selected = appliedVoucher?.code === voucher.code
+                  return (
+                    <li key={voucher.code}>
+                      <button
+                        type="button"
+                        onClick={() => applyVoucher(voucher.code)}
+                        className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-xl border px-3 py-3 text-left ${
+                          selected ? 'border-buy-link bg-buy-link-bg' : 'border-[#E5E7EB] hover:border-buy-link'
+                        }`}
+                      >
+                        <span className="font-semibold text-buy-link">{voucher.code}</span>
+                        <span className="text-[13px] text-[#667085]">{voucher.summaryLabel}</span>
+                      </button>
+                    </li>
+                  )
+                })
+              )}
             </ul>
           </div>
         </div>

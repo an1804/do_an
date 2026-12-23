@@ -5,11 +5,14 @@ public record ProductVariant(
         Long productId,
         String productName,
         String productSlug,
+        String productImage,
         String category,
         String storage,
         String color,
         String colorName,
         int stock,
-        long unitPrice
+        long unitPrice,
+        Long originalPrice,
+        String image
 ) {
 }

@@ -9,6 +9,7 @@ public record CreatePosSaleCommand(
         String customerName,
         String customerPhone,
         String storeName,
+        String voucherCode,
         List<CreatePosSaleItemCommand> items
 ) {
 }

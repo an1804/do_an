@@ -10,10 +10,11 @@ const SORTS = [
   { slug: 'price', label: 'Giá ↑↓' },
 ]
 
-function hrefFor(category: string, brand: string, extra: string, sort: string, size = '') {
+function hrefFor(category: string, brand: string, extra: string, sort: string, size = '', sub = '') {
   const params = new URLSearchParams({ category })
   if (brand) params.set('brand', brand)
   if (extra) params.set('type', extra)
+  if (sub) params.set('sub', sub)
   if (size) params.set('size', size)
   if (sort && sort !== 'featured') params.set('sort', sort)
   return `/products?${params.toString()}`
@@ -34,6 +35,7 @@ export default function PhoneSortBar({
   brand,
   extra = '',
   size = '',
+  sub = '',
   sort,
   onSortChange,
 }: {
@@ -41,6 +43,7 @@ export default function PhoneSortBar({
   brand: string
   extra?: string
   size?: string
+  sub?: string
   sort: string
   onSortChange: (sort: string) => void
 }) {
@@ -62,7 +65,7 @@ export default function PhoneSortBar({
           const isPrice = item.slug === 'price'
           const next = isPrice ? price.next : item.slug
           const active = isPrice ? price.active : item.slug === current
-          const href = hrefFor(category, brand, extra, next, size)
+          const href = hrefFor(category, brand, extra, next, size, sub)
           const label = isPrice ? price.label : item.label
 
           return (

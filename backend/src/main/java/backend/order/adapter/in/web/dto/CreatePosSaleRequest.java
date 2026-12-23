@@ -19,6 +19,7 @@ public class CreatePosSaleRequest {
     private String customerName;
     private String customerPhone;
     private String storeName;
+    private String voucherCode;
 
     @NotEmpty(message = "Gio hang trong")
     @Valid

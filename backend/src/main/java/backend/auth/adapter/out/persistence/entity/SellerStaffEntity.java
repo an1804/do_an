@@ -46,4 +46,10 @@ public class SellerStaffEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "staff_role", nullable = false, length = 16)
     private SellerStaffRole staffRole = SellerStaffRole.STAFF;
+
+    @Column(name = "store_id")
+    private Long storeId;
+
+    @Column(name = "employee_code", length = 32)
+    private String employeeCode;
 }

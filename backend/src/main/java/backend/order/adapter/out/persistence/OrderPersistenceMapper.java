@@ -4,6 +4,7 @@ import backend.order.adapter.out.persistence.entity.OrderEntity;
 import backend.order.adapter.out.persistence.entity.OrderItemEntity;
 import backend.order.domain.model.OrderLine;
 import backend.order.domain.model.PaymentMethod;
+import backend.order.domain.model.SalesChannel;
 import backend.order.domain.model.ShopOrder;
 
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ final class OrderPersistenceMapper {
         entity.setStatus(order.status());
         entity.setDeliveryType(order.deliveryType());
         entity.setPaymentMethod(order.paymentMethod());
+        entity.setSalesChannel(order.salesChannel() == null ? SalesChannel.ONLINE : order.salesChannel());
         entity.setCustomerTitle(order.customerTitle());
         entity.setCustomerName(order.customerName());
         entity.setCustomerPhone(order.customerPhone());
@@ -32,6 +34,10 @@ final class OrderPersistenceMapper {
         entity.setPointsDiscount(order.pointsDiscount());
         entity.setTotal(order.total());
         entity.setCreatedAt(order.createdAt());
+        entity.setCompletedAt(order.completedAt());
+        entity.setPaidAt(order.paidAt());
+        entity.setSoldByEmail(order.soldByEmail());
+        entity.setPointsRedeemed(order.pointsRedeemed());
 
         List<OrderItemEntity> items = new ArrayList<>();
         for (OrderLine line : order.items()) {
@@ -47,6 +53,7 @@ final class OrderPersistenceMapper {
             item.setQuantity(line.quantity());
             item.setUnitPrice(line.unitPrice());
             item.setLineTotal(line.lineTotal());
+            item.setFlashSaleItemId(line.flashSaleItemId());
             items.add(item);
         }
         entity.setItems(items);
@@ -68,7 +75,8 @@ final class OrderPersistenceMapper {
                                 item.getColorName(),
                                 item.getQuantity(),
                                 item.getUnitPrice(),
-                                item.getLineTotal()
+                                item.getLineTotal(),
+                                item.getFlashSaleItemId()
                         ))
                         .toList();
         return new ShopOrder(
@@ -77,6 +85,7 @@ final class OrderPersistenceMapper {
                 entity.getStatus(),
                 entity.getDeliveryType(),
                 entity.getPaymentMethod() == null ? PaymentMethod.QR_TRANSFER : entity.getPaymentMethod(),
+                entity.getSalesChannel() == null ? SalesChannel.ONLINE : entity.getSalesChannel(),
                 entity.getCustomerTitle(),
                 entity.getCustomerName(),
                 entity.getCustomerPhone(),
@@ -89,6 +98,10 @@ final class OrderPersistenceMapper {
                 entity.getPointsDiscount(),
                 entity.getTotal(),
                 entity.getCreatedAt(),
+                entity.getCompletedAt(),
+                entity.getPaidAt(),
+                entity.getSoldByEmail(),
+                entity.isPointsRedeemed(),
                 items
         );
     }

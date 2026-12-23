@@ -1,75 +1,61 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FlashSaleSlot } from '@/lib/flash-sales'
+import { formatRemaining } from '@/lib/flash-sales'
 
-const SLOT_HOURS = [9, 12, 15, 18]
-const PLACEHOLDER_CLOCKS = ['09:00', '12:00', '15:00', '18:00']
-
-function pad(value: number) {
-  return String(value).padStart(2, '0')
+type Props = {
+  slots: FlashSaleSlot[]
+  selectedId: string | null
+  onSelect: (slotId: string) => void
 }
 
-function nextOccurrences(now: Date) {
-  return SLOT_HOURS.map((hour) => {
-    const date = new Date(now)
-    date.setHours(hour, 0, 0, 0)
-    if (date <= now) date.setDate(date.getDate() + 1)
-    return date
-  }).sort((a, b) => a.getTime() - b.getTime())
+function remainingFor(slot: FlashSaleSlot, nowMs: number) {
+  const targetIso = slot.status === 'LIVE' ? slot.endsAt : slot.startsAt
+  const target = Date.parse(targetIso)
+  if (Number.isNaN(target)) return Math.max(0, slot.remainingSeconds)
+  return Math.max(0, Math.floor((target - nowMs) / 1000))
 }
 
-function formatClock(date: Date) {
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-function formatRemaining(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const seconds = total % 60
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
-}
-
-export default function FlashSaleSlots() {
-  const [now, setNow] = useState<Date | null>(null)
-  const [selected, setSelected] = useState(0)
+export default function FlashSaleSlots({ slots, selectedId, onSelect }: Props) {
+  const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
-    const tick = () => setNow(new Date())
-    tick()
-    const timer = window.setInterval(tick, 1000)
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
-  const slots = useMemo(() => (now ? nextOccurrences(now) : []), [now])
-  const remaining = now && slots[0] ? formatRemaining(slots[0].getTime() - now.getTime()) : '--:--:--'
-  const upcoming = now ? slots.map(formatClock) : PLACEHOLDER_CLOCKS
-
-  const items = [
-    { id: 'live', label: 'Chỉ còn', value: remaining },
-    ...upcoming.map((clock) => ({ id: clock, label: 'Sắp diễn ra', value: clock })),
-  ]
+  if (slots.length === 0) {
+    return (
+      <div className="mx-auto mt-4 flex h-[76px] w-fit max-w-full items-center justify-center rounded-[20px] bg-slot-track px-6 text-[13px] text-[#667085]">
+        Chưa có khung Flash Sale — Admin hãy tạo trong Ưu đãi.
+      </div>
+    )
+  }
 
   return (
-    <div className="mx-auto mt-[10px] flex h-[60px] w-[624px] max-w-full shrink-0 items-center justify-center overflow-x-auto overscroll-x-contain rounded-[13px] bg-slot-track p-[4px] [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden">
-      {items.map((item, index) => {
-        const isSelected = selected === index
+    <div className="mx-auto mt-4 flex h-[76px] w-fit max-w-full shrink-0 items-stretch gap-1 overflow-x-auto overscroll-x-contain rounded-[20px] bg-slot-track p-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden">
+      {slots.map((slot) => {
+        const isSelected = selectedId === slot.id
+        const isLive = slot.status === 'LIVE'
+        const label = isLive ? 'Chỉ còn' : 'Sắp diễn ra'
+        const value = isLive ? formatRemaining(remainingFor(slot, nowMs)) : slot.clockLabel
         return (
           <button
-            key={item.id}
+            key={slot.id}
             type="button"
-            onClick={() => setSelected(index)}
-            className={`flex h-full w-[120px] cursor-pointer flex-col items-center justify-center rounded-[9px] text-[12px] ${
+            onClick={() => onSelect(slot.id)}
+            className={`flex h-full w-[160px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-[16px] text-[12px] leading-none ${
               isSelected ? 'bg-flash text-on-flash' : 'bg-transparent text-on-surface-variant'
             }`}
           >
-            <span className="leading-none">{item.label}</span>
+            <span>{label}</span>
             <span
-              className={`mt-1 font-header text-[16px] font-bold leading-none tabular-nums ${
+              className={`mt-1.5 font-header text-[16px] font-bold leading-none tabular-nums ${
                 isSelected ? 'text-on-flash' : 'text-[#252A31]'
               }`}
             >
-              {item.value}
+              {value}
             </span>
           </button>
         )

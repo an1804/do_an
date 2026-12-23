@@ -4,18 +4,42 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { CartIcon, ChevronRightIcon, StarIcon } from '@/components/product/CategoryIcons'
+import { CartIcon, StarIcon } from '@/components/product/CategoryIcons'
+import ProductImage from '@/components/product/ProductImage'
+import ProductSpecPanel from '@/components/product/ProductSpecPanel'
+import TrackProductView from '@/components/product/TrackProductView'
+import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
+import { fetchProductVariants, type PublicProductVariant } from '@/lib/catalog'
 import {
+  giftCampaignProductLabel,
+  listPublicActiveGiftCampaigns,
+  type GiftCampaign,
+} from '@/lib/gift-vouchers'
+import { accessorySubtype } from '@/lib/accessory-filters'
+import { productCatalogSection } from '@/lib/product-brand'
+import {
+  catalogDisplayName,
+  catalogDisplayPrice,
   categoryLabel,
+  defaultListingStorage,
   discountPercent,
   formatSold,
-  listingMeta,
   listingName,
-  listingPrice,
+  productBrand,
   promoMeta,
+  variantDisplayImage,
   type Product,
 } from '@/lib/products'
+import { pickProductPageRecommendations } from '@/lib/recommend-sections'
+import { productHighlights } from '@/lib/spec-templates'
+import {
+  emptyReviews,
+  fetchProductReviews,
+  formatReviewTime,
+  starShare,
+  type ProductReviewsPayload,
+} from '@/lib/reviews'
 
 const COLOR_LABELS: Record<string, string> = {
   '#6B1C2A': 'Đỏ Burgundy',
@@ -49,15 +73,6 @@ const COLOR_LABELS: Record<string, string> = {
 }
 
 const FALLBACK_COLOR_NAMES = ['Đen', 'Bạc', 'Xanh', 'Vàng']
-const PROMOS = [
-  'Phiếu mua hàng Apple Watch trị giá 1.000.000đ',
-  'Phiếu mua hàng MacBook Air, MacBook Pro trị giá 1.000.000đ',
-  'Phiếu mua hàng Apple Watch SE trị giá 500.000đ',
-  'Phiếu mua hàng phụ kiện trị giá 500.000đ',
-  'Tặng gói bảo hiểm rơi vỡ màn hình 6 tháng',
-  'Phiếu mua hàng tai nghe trị giá 200.000đ',
-]
-const PROMO_PREVIEW = 3
 const SHOP_CITY = 'Hà Nội'
 const SHIPPING_CITIES = [
   'Hà Nội',
@@ -95,15 +110,13 @@ function formatCount(count: number) {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
-function breadcrumbTail(product: Product) {
-  if (product.category === 'phone' && /iphone|apple/i.test(product.name)) return 'Điện thoại iPhone'
-  if (product.category === 'laptop' && /macbook|apple/i.test(product.name)) return 'Laptop MacBook'
-  return categoryLabel(product.category)
-}
-
-function variantOriginal(product: Product, storage: string) {
-  if (!product.originalPrice) return undefined
-  return listingPrice({ ...product, price: product.originalPrice }, storage)
+function variantOriginal(product: Product, variant?: { originalPrice?: number | null; unitPrice?: number }) {
+  const unitPrice = variant?.unitPrice ?? product.price
+  if (typeof variant?.originalPrice === 'number' && variant.originalPrice > unitPrice) {
+    return variant.originalPrice
+  }
+  if (!product.originalPrice || product.originalPrice <= unitPrice) return undefined
+  return product.originalPrice
 }
 
 function colorLabel(hex: string, index: number) {
@@ -131,6 +144,35 @@ function GalleryChevron({ direction }: { direction: 'left' | 'right' }) {
   )
 }
 
+function RecommendCard({ product }: { product: Product }) {
+  return (
+    <Link
+      href={`/products/${product.slug}`}
+      className="group flex min-w-0 items-center gap-3 rounded-[10px] border border-[#E5E7EB] bg-white p-2.5 transition duration-200 hover:border-buy-link hover:shadow-card"
+    >
+      <div className="relative size-[72px] shrink-0 overflow-hidden rounded-lg bg-slot-track">
+        <ProductImage src={product.image} alt={product.name} fill className="object-contain p-1.5" sizes="72px" />
+      </div>
+      <div className="min-w-0">
+        <p className="line-clamp-2 font-header text-[13px] leading-5 text-[#252A31] group-hover:text-buy-link">
+          {catalogDisplayName(product)}
+        </p>
+        <p className="mt-1 font-header text-[14px] font-semibold text-[#D92D20]">{formatPrice(catalogDisplayPrice(product))}</p>
+      </div>
+    </Link>
+  )
+}
+
+function RecommendGrid({ products, keyPrefix }: { products: Product[]; keyPrefix: string }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {products.map((item) => (
+        <RecommendCard key={`${keyPrefix}-${item.id}`} product={item} />
+      ))}
+    </div>
+  )
+}
+
 function CommitIcon({ src, alt }: { src: string; alt: string }) {
   return (
     <div className="relative h-8 w-8 shrink-0 overflow-hidden">
@@ -142,21 +184,25 @@ function CommitIcon({ src, alt }: { src: string; alt: string }) {
 export default function ProductPurchaseForm({
   product,
   related = [],
+  frequentlyBought = [],
+  compatibleAccessories = [],
 }: {
   product: Product
   related?: Product[]
+  frequentlyBought?: Product[]
+  compatibleAccessories?: Product[]
 }) {
-  const extras = listingMeta(product)
   const meta = promoMeta(product)
   const router = useRouter()
   const { addItem } = useCart()
-  const [storage, setStorage] = useState(extras.defaultStorage || extras.storages[0]?.label || '')
-  const [color, setColor] = useState(extras.colors[0] || '')
-  const [tab, setTab] = useState<'desc' | 'spec' | 'info'>('desc')
+  const { isAuthenticated, openAuthPrompt } = useAuth()
+  const [variants, setVariants] = useState<PublicProductVariant[]>([])
+  const [storage, setStorage] = useState('')
+  const [color, setColor] = useState('')
+  const [tab, setTab] = useState<'desc' | 'info'>('desc')
   const [slide, setSlide] = useState(0)
   const [drag, setDrag] = useState(0)
   const [swiping, setSwiping] = useState(false)
-  const [showAllPromos, setShowAllPromos] = useState(false)
   const [shippingOpen, setShippingOpen] = useState(false)
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress | null>(null)
   const [shipCity, setShipCity] = useState<string>(SHOP_CITY)
@@ -164,8 +210,77 @@ export default function ProductPurchaseForm({
   const [shipDetail, setShipDetail] = useState('')
   const [shipError, setShipError] = useState('')
   const [warrantyOpen, setWarrantyOpen] = useState(false)
+  const [reviews, setReviews] = useState<ProductReviewsPayload>(emptyReviews())
+  const [giftCampaigns, setGiftCampaigns] = useState<GiftCampaign[]>([])
+  const [showAllGifts, setShowAllGifts] = useState(false)
+  const [cartToast, setCartToast] = useState(false)
+  const [cartBtnFlash, setCartBtnFlash] = useState(false)
+  const [descExpanded, setDescExpanded] = useState(false)
   const startX = useRef<number | null>(null)
   const specSectionId = 'product-spec-panel'
+  const giftPreview = 3
+
+  useEffect(() => {
+    let alive = true
+    void fetchProductReviews(product.slug).then((payload) => {
+      if (alive) setReviews(payload)
+    })
+    return () => {
+      alive = false
+    }
+  }, [product.slug])
+
+  useEffect(() => {
+    let alive = true
+    if (product.variants?.length) {
+      setVariants(product.variants)
+      const preferred = defaultListingStorage(product)
+      const first =
+        product.variants.find((row) => row.storage === preferred && row.stock > 0) ||
+        product.variants.find((row) => row.stock > 0) ||
+        product.variants[0]
+      if (first) {
+        setStorage(first.storage)
+        setColor(first.color)
+      }
+    }
+    void fetchProductVariants(product.slug).then((rows) => {
+      if (!alive) return
+      if (rows.length === 0 && (product.variants?.length || 0) > 0) return
+      setVariants(rows)
+      const preferred = defaultListingStorage({ ...product, variants: rows })
+      const first =
+        rows.find((row) => row.storage === preferred && row.stock > 0) ||
+        rows.find((row) => row.stock > 0) ||
+        rows[0]
+      if (first) {
+        setStorage(first.storage)
+        setColor(first.color)
+      }
+    })
+    return () => {
+      alive = false
+    }
+  }, [product.slug])
+
+  useEffect(() => {
+    let alive = true
+    setShowAllGifts(false)
+    const brand = productBrand(product)
+    void listPublicActiveGiftCampaigns({
+      triggerCategory: product.category,
+      triggerBrand: brand,
+    })
+      .then((rows) => {
+        if (alive) setGiftCampaigns(rows)
+      })
+      .catch(() => {
+        if (alive) setGiftCampaigns([])
+      })
+    return () => {
+      alive = false
+    }
+  }, [product.category, product.id, product.name, product.slug])
 
   useEffect(() => {
     if (!shippingOpen && !warrantyOpen) return
@@ -177,6 +292,17 @@ export default function ProductPurchaseForm({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [shippingOpen, warrantyOpen])
+
+  const goWriteReview = () => {
+    if (!isAuthenticated) {
+      openAuthPrompt()
+      return
+    }
+    router.push('/customer/reviews')
+  }
+
+  const liveRating = reviews.count > 0 ? reviews.average : meta.rating
+  const liveRatingCount = reviews.count > 0 ? reviews.count : meta.ratingCount
 
   const openShippingForm = () => {
     setShipCity(shippingAddress?.city || SHOP_CITY)
@@ -204,26 +330,57 @@ export default function ProductPurchaseForm({
     setShippingOpen(false)
   }
 
-  const unitPrice = extras.storages.length ? listingPrice(product, storage) : product.price
-  const unitOriginal = extras.storages.length ? variantOriginal(product, storage) : product.originalPrice
-  const displayName = extras.storages.length ? listingName(product, storage) : product.name
+  const capacityCategory =
+    product.category === 'phone' || product.category === 'laptop' || product.category === 'tablet'
+  const storages = capacityCategory
+    ? [...new Set(variants.map((row) => row.storage).filter(Boolean))].sort((a, b) => {
+        const order = ['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB']
+        const left = order.indexOf(a)
+        const right = order.indexOf(b)
+        if (left === -1 && right === -1) return a.localeCompare(b, 'vi')
+        if (left === -1) return 1
+        if (right === -1) return -1
+        return left - right
+      })
+    : []
+  const colorOptions = variants
+    .filter((row) => !storage || row.storage === storage)
+    .filter((row, index, list) => list.findIndex((item) => item.color === row.color) === index)
+  const selectedVariant =
+    variants.find((row) => row.storage === storage && row.color === color) ||
+    variants.find((row) => row.color === color) ||
+    variants[0]
+  const unitPrice = selectedVariant?.unitPrice ?? product.price
+  const unitOriginal = variantOriginal(product, selectedVariant)
+  const selectedImage = variantDisplayImage(product, selectedVariant)
+  useEffect(() => {
+    setSlide(0)
+  }, [selectedImage])
+  const displayName = capacityCategory && storage ? listingName(product, storage) : product.name
   const discount = unitOriginal ? discountPercent({ ...product, price: unitPrice, originalPrice: unitOriginal }) : 0
-  const thumbs = Array.from({ length: 6 }, () => product.image)
-  const highlights = [product.shortDescription, ...product.specs.map((item) => `${item.label}: ${item.value}`)]
-  const colorName = colorLabel(color, extras.colors.indexOf(color))
+  const thumbs = Array.from({ length: 6 }, () => selectedImage)
+  const highlights = productHighlights(product, capacityCategory ? storage : undefined)
+  const colorName = selectedVariant?.colorName || colorLabel(color, colorOptions.findIndex((row) => row.color === color))
   const lastSlide = thumbs.length - 1
 
-  const addCurrentToCart = () => {
+  const addCurrentToCart = (opts?: { silent?: boolean }) => {
+    if (variants.length > 0 && (!selectedVariant || selectedVariant.stock < 1)) return
     addItem({
       productId: product.id,
       slug: product.slug,
       name: displayName,
-      image: product.image,
+      image: selectedImage,
       price: unitPrice,
-      storage,
-      color,
+      storage: selectedVariant?.storage || storage,
+      color: selectedVariant?.color || color,
       colorName,
+      category: product.category,
     })
+    if (opts?.silent) return
+    setCartToast(true)
+    setCartBtnFlash(true)
+    window.setTimeout(() => setCartBtnFlash(false), 700)
+    window.setTimeout(() => setCartToast(false), 1800)
   }
 
   const goSlide = (next: number) => {
@@ -251,8 +408,17 @@ export default function ProductPurchaseForm({
     else if (delta > 48) goSlide(slide - 1)
   }
 
+  const { fbt, compat, similar } = pickProductPageRecommendations(
+    frequentlyBought,
+    compatibleAccessories,
+    related,
+    product,
+  )
+  const catalogSection = productCatalogSection(product)
+
   return (
     <div className="relative pb-[98px] text-[14px] leading-[21px] text-[#252A31]">
+      <TrackProductView product={product} />
       <div className="mb-2 flex items-center gap-2">
         <Link
           href={`/products?category=${product.category}`}
@@ -260,33 +426,28 @@ export default function ProductPurchaseForm({
         >
           {categoryLabel(product.category)}
         </Link>
-        <span className="text-[#252A31]">{breadcrumbTail(product)}</span>
+        <Link href={catalogSection.href} className="text-[#252A31] hover:text-buy-link">
+          {catalogSection.label}
+        </Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 pb-9 pt-2">
         <h1 className="font-header text-[20px] font-bold text-[#333333]">{displayName}</h1>
-        <div className="flex items-center gap-2 text-[#98A2B3]">
-          <span className="inline-flex items-center gap-1">
-            <span className="text-star">
-              <StarIcon />
+        <span className="inline-flex items-center gap-1 text-[14px] text-[#98A2B3]">
+          {liveRating != null ? (
+            <>
+              <span className="text-star">
+                <StarIcon />
+              </span>
+              <span>{liveRating}</span>
+            </>
+          ) : null}
+          {(product.soldCount ?? 0) > 0 ? (
+            <span>
+              {liveRating != null ? '• ' : ''}({formatSold(product.soldCount ?? 0)})
             </span>
-            {meta.rating.toFixed(1)}
-          </span>
-          <span>({formatSold(meta.sold)})</span>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('spec')
-              document.getElementById(specSectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }}
-            className="cursor-pointer text-buy-link"
-          >
-            Thông số
-          </button>
-          <button type="button" className="cursor-pointer text-buy-link">
-            So sánh
-          </button>
-        </div>
+          ) : null}
+        </span>
       </div>
 
       <div className="flex flex-col gap-5 lg:flex-row">
@@ -326,14 +487,13 @@ export default function ProductPurchaseForm({
                   {thumbs.map((src, index) => (
                     <div key={`${src}-${index}`} className="relative h-[470px] w-full min-w-full shrink-0">
                       {index === 0 || Math.abs(index - slide) <= 1 ? (
-                        <Image
+                        <ProductImage
                           src={src}
                           alt={`${displayName} - ${index + 1}`}
                           fill
                           className="object-contain object-center"
                           sizes="688px"
                           priority={index === 0}
-                          unoptimized
                         />
                       ) : null}
                     </div>
@@ -370,7 +530,7 @@ export default function ProductPurchaseForm({
                       onClick={() => goSlide(index)}
                       className="h-12 w-12 shrink-0 cursor-pointer"
                     >
-                      <Image
+                      <ProductImage
                         src={src}
                         alt=""
                         width={48}
@@ -379,7 +539,6 @@ export default function ProductPurchaseForm({
                           slide === index ? 'border border-buy-link' : ''
                         }`}
                         style={{ width: 48, height: 48 }}
-                        unoptimized
                       />
                     </button>
                   ))}
@@ -422,18 +581,25 @@ export default function ProductPurchaseForm({
           <section className="cv-auto rounded-[12px] bg-white p-4">
             <h2 className="font-header text-[16px] font-bold">Đặc điểm nổi bật</h2>
             <ul className="mt-3 list-disc space-y-1 pl-5">
-              {highlights.map((item) => (
-                <li key={item}>{item}</li>
+              {highlights.map((item, index) => (
+                <li key={`${index}-${item}`}>{item}</li>
               ))}
             </ul>
           </section>
 
-          <section id={specSectionId} className="cv-auto scroll-mt-16">
+          <ProductSpecPanel
+            product={product}
+            image={selectedImage}
+            storage={capacityCategory ? storage : undefined}
+            accessorySubtype={product.category === 'accessory' ? accessorySubtype(product) : ''}
+            sectionId={specSectionId}
+          />
+
+          <section className="cv-auto">
             <div className="rounded-lg bg-white p-4">
               <div className="flex items-center justify-center gap-[15px] pb-4">
                 {[
                   { key: 'desc', label: 'Mô tả' },
-                  { key: 'spec', label: 'Thông số kỹ thuật' },
                   { key: 'info', label: 'Thông tin sản phẩm' },
                 ].map((item) => (
                   <button
@@ -451,25 +617,17 @@ export default function ProductPurchaseForm({
                 ))}
               </div>
               {tab === 'desc' ? (
-                <div className="relative max-h-[500px] overflow-hidden">
+                <div className={`relative ${descExpanded ? '' : 'max-h-[500px] overflow-hidden'}`}>
                   <div className="relative aspect-[16/11] overflow-hidden rounded-lg bg-black">
-                    <Image src={product.image} alt={displayName} fill className="object-contain" sizes="688px" unoptimized />
+                    <ProductImage src={selectedImage} alt={displayName} fill className="object-contain" sizes="688px" />
                   </div>
                   <p className="mt-3 text-justify">
                     {displayName}. {product.shortDescription}
                   </p>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+                  {!descExpanded ? (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+                  ) : null}
                 </div>
-              ) : null}
-              {tab === 'spec' ? (
-                <ul>
-                  {product.specs.map((spec) => (
-                    <li key={spec.label} className="flex gap-[30px] border-b border-[#F2F4F7] p-2.5 last:border-b-0">
-                      <span className="w-[200px] font-semibold text-[#252A31]">{spec.label}:</span>
-                      <span className="flex-1">{spec.value}</span>
-                    </li>
-                  ))}
-                </ul>
               ) : null}
               {tab === 'info' ? (
                 <div className="space-y-2">
@@ -493,84 +651,64 @@ export default function ProductPurchaseForm({
                   ) : null}
                 </div>
               ) : null}
-              <button type="button" className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 bg-white py-2.5 text-buy-link">
-                Xem thêm
-                <ChevronTiny />
-              </button>
+              {tab === 'desc' ? (
+                <button
+                  type="button"
+                  onClick={() => setDescExpanded((open) => !open)}
+                  className="relative z-[1] mt-4 flex w-full cursor-pointer items-center justify-center gap-2 bg-white py-2.5 text-buy-link"
+                >
+                  {descExpanded ? 'Thu gọn' : 'Xem thêm'}
+                  <span className={descExpanded ? 'rotate-180' : undefined}>
+                    <ChevronTiny />
+                  </span>
+                </button>
+              ) : null}
             </div>
-          </section>
-
-          <section className="cv-auto flex flex-col gap-4 rounded-[12px] bg-white p-4">
-            <h2 className="font-header text-[16px] font-bold leading-8">Đánh giá {displayName}</h2>
-            <div className="flex rounded-lg bg-[#F8FAFC]">
-              <div className="flex w-[180px] flex-col items-center justify-center px-4 py-5">
-                <p className="font-header text-[36px] font-semibold leading-10">
-                  5<span className="pb-1 ps-1 text-[14px] text-[#98A2B3]">/5</span>
-                </p>
-                <p className="mt-1 text-nowrap">{formatCount(meta.sold)} khách hài lòng</p>
-                <p className="text-[#98A2B3]">1 đánh giá</p>
-              </div>
-              <div className="flex flex-1 flex-col justify-center gap-1 py-4">
-                {[5, 4, 3, 2, 1].map((star, index) => (
-                  <div key={star} className="flex items-center justify-center gap-1 text-[14px]">
-                    <span className="text-star">
-                      <StarIcon />
-                    </span>
-                    <span>{star}</span>
-                    <span className="mx-2 h-2 w-[50%] overflow-hidden rounded bg-[#F2F4F7]">
-                      <span className="block h-full bg-buy-link" style={{ width: index === 0 ? '100%' : '0%' }} />
-                    </span>
-                    <span className="w-7 font-semibold">{index === 0 ? '100%' : '0%'}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <button
-              type="button"
-              className="mx-auto h-10 w-1/2 cursor-pointer rounded-lg bg-buy-link font-header text-[14px] text-white"
-            >
-              Viết đánh giá
-            </button>
           </section>
         </div>
 
         <aside className="flex w-full flex-col gap-5 lg:w-[460px]">
           <section className="flex flex-col gap-3 rounded-[12px] bg-white p-4">
             <div className="flex flex-col gap-2.5 py-4">
-              {extras.storages.length > 0 ? (
+              {storages.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  {extras.storages.map((item) => {
-                    const active = item.label === storage
+                  {storages.map((label) => {
+                    const active = label === storage
                     return (
                       <button
-                        key={item.label}
+                        key={label}
                         type="button"
-                        onClick={() => setStorage(item.label)}
+                        onClick={() => {
+                          setStorage(label)
+                          const next = variants.find((row) => row.storage === label && row.stock > 0)
+                            || variants.find((row) => row.storage === label)
+                          if (next) setColor(next.color)
+                        }}
                         className={`inline-flex cursor-pointer items-center rounded-3xl border px-4 py-2 text-[14px] ${
                           active ? 'border-buy-link bg-buy-link-bg text-buy-link' : 'border-[#E5E7EB] text-[#333333]'
                         }`}
                       >
-                        {item.label}
+                        {label}
                       </button>
                     )
                   })}
                 </div>
               ) : null}
-              {extras.colors.length > 0 ? (
+              {colorOptions.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  {extras.colors.map((item, index) => {
-                    const active = item === color
+                  {colorOptions.map((item, index) => {
+                    const active = item.color === color
                     return (
                       <button
-                        key={item}
+                        key={item.color}
                         type="button"
-                        onClick={() => setColor(item)}
+                        onClick={() => setColor(item.color)}
                         className={`inline-flex cursor-pointer items-center rounded-full border px-2 py-1.5 text-[14px] ${
                           active ? 'border-buy-link bg-buy-link-bg text-buy-link' : 'border-[#E5E7EB] text-[#333333]'
                         }`}
                       >
-                        <span className="size-4 rounded-full" style={{ backgroundColor: item }} />
-                        <span className="pl-1">{colorLabel(item, index)}</span>
+                        <span className="size-4 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="pl-1">{item.colorName || colorLabel(item.color, index)}</span>
                       </button>
                     )
                   })}
@@ -588,34 +726,40 @@ export default function ProductPurchaseForm({
               ) : null}
             </div>
 
-            <div className="mt-3 flex flex-col gap-3 overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white">
-              <div className="flex flex-col bg-[#F2F4F7] px-4 py-3">
-                <p className="font-bold">Khuyến mãi</p>
-                <p className="text-[12px] text-[#667085]">Giá và khuyến mãi dự kiến áp dụng đến 23:58 | 31/10</p>
+            {giftCampaigns.length > 0 ? (
+              <div className="mt-3 flex flex-col gap-3 overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white">
+                <div className="flex flex-col bg-[#F2F4F7] px-4 py-3">
+                  <p className="font-bold">Tặng kèm</p>
+                  <p className="text-[12px] text-[#667085]">
+                    Nhận phiếu mua hàng sau khi hoàn tất đơn có {categoryLabel(product.category)}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-3 bg-white px-4 pb-4">
+                  {(showAllGifts ? giftCampaigns : giftCampaigns.slice(0, giftPreview)).map((campaign, index) => (
+                    <div key={campaign.id} className="flex gap-2">
+                      <span className="size-4 shrink-0 rounded-full bg-buy-link pt-px text-center text-[10px] leading-[14px] text-white">
+                        {index + 1}
+                      </span>
+                      <span className="max-w-[264px]">{giftCampaignProductLabel(campaign)}</span>
+                    </div>
+                  ))}
+                  {giftCampaigns.length > giftPreview ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllGifts((open) => !open)}
+                      className="mx-auto flex cursor-pointer items-center text-buy-link"
+                    >
+                      {showAllGifts
+                        ? 'Thu gọn'
+                        : `Xem thêm ${giftCampaigns.length - giftPreview} quà tặng`}
+                      <span className={showAllGifts ? 'inline-flex rotate-180' : 'inline-flex'}>
+                        <ChevronTiny />
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="flex flex-col gap-3 bg-white px-4 pb-4">
-                {(showAllPromos ? PROMOS : PROMOS.slice(0, PROMO_PREVIEW)).map((item, index) => (
-                  <div key={item} className="flex gap-2">
-                    <span className="size-4 shrink-0 rounded-full bg-buy-link pt-px text-center text-[10px] leading-[14px] text-white">
-                      {index + 1}
-                    </span>
-                    <span className="max-w-[264px]">{item}</span>
-                  </div>
-                ))}
-                {PROMOS.length > PROMO_PREVIEW ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllPromos((open) => !open)}
-                    className="mx-auto flex cursor-pointer items-center text-buy-link"
-                  >
-                    {showAllPromos ? 'Thu gọn' : `Xem thêm ${PROMOS.length - PROMO_PREVIEW} khuyến mãi`}
-                    <span className={showAllPromos ? 'inline-flex rotate-180' : 'inline-flex'}>
-                      <ChevronTiny />
-                    </span>
-                  </button>
-                ) : null}
-              </div>
-            </div>
+            ) : null}
 
             <div className="flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-3">
               <p className="text-[16px] font-semibold">Thông tin vận chuyển</p>
@@ -642,31 +786,140 @@ export default function ProductPurchaseForm({
               </p>
             </div>
           </section>
+
+          {fbt.length > 0 ? (
+            <section className="overflow-hidden rounded-[12px] border border-[#D6E6FA] bg-white">
+              <div className="border-b border-[#E5E7EB] bg-[#F1F8FE] px-4 py-3">
+                <h2 className="font-header text-[16px] font-bold text-[#252A31]">Thường mua cùng</h2>
+                <p className="mt-0.5 text-[13px] text-[#667085]">
+                  Khách thường chọn thêm các sản phẩm này khi mua {displayName}
+                </p>
+              </div>
+              <div className="flex flex-col gap-3 p-4">
+                {fbt.map((item) => (
+                  <RecommendCard key={`fbt-${item.id}`} product={item} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {compat.length > 0 ? (
+            <section className="rounded-[12px] bg-white p-4">
+              <h2 className="font-header text-[16px] font-bold">Phụ kiện tương thích</h2>
+              <p className="mt-1 text-[13px] text-[#667085]">Ốp / phụ kiện khớp model máy đang xem</p>
+              <div className="mt-3 flex flex-col gap-3">
+                {compat.map((item) => (
+                  <RecommendCard key={`compat-${item.id}`} product={item} />
+                ))}
+              </div>
+            </section>
+          ) : null}
         </aside>
       </div>
 
-      {related.length > 0 ? (
+      {similar.length > 0 ? (
         <section className="cv-auto mt-5 rounded-[12px] bg-white p-4">
-          <h2 className="font-header text-[16px] font-bold">Sản phẩm đã xem</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {related.slice(0, 4).map((item) => (
-              <Link key={item.id} href={`/products/${item.slug}`} className="flex flex-col gap-2">
-                <div className="relative aspect-square overflow-hidden rounded-lg bg-slot-track">
-                  <Image src={item.image} alt={item.name} fill className="object-contain p-2" sizes="200px" unoptimized />
-                </div>
-                <p className="line-clamp-2 min-h-10 font-header text-[13px] leading-5">{item.name}</p>
-                <p className="font-header text-[14px] font-medium text-[#D92D20]">{formatPrice(item.price)}</p>
-              </Link>
-            ))}
+          <h2 className="font-header text-[16px] font-bold">Sản phẩm tương tự</h2>
+          <p className="mt-1 text-[13px] text-[#667085]">
+            {product.category === 'accessory'
+              ? 'Phụ kiện cùng loại, cùng tầm giá'
+              : 'Sản phẩm cùng phân khúc giá, nhiều hãng'}
+          </p>
+          <div className="mt-3">
+            <RecommendGrid products={similar} keyPrefix="related" />
           </div>
         </section>
       ) : null}
+
+      <section className="cv-auto mt-5 flex flex-col gap-4 rounded-[12px] bg-white p-4">
+        <h2 className="font-header text-[16px] font-bold leading-8">Đánh giá {displayName}</h2>
+        <div className="flex rounded-lg bg-[#F8FAFC]">
+          <div className="flex w-[180px] flex-col items-center justify-center px-4 py-5">
+            <p className="font-header text-[36px] font-semibold leading-10">
+              {liveRatingCount > 0 ? liveRating : 0}
+              <span className="pb-1 ps-1 text-[14px] text-[#98A2B3]">/5</span>
+            </p>
+            <p className="mt-1 text-nowrap text-[#98A2B3]">
+              {liveRatingCount > 0 ? `${liveRatingCount} đánh giá` : 'Chưa có đánh giá'}
+            </p>
+          </div>
+          <div className="flex flex-1 flex-col justify-center gap-1 py-4">
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count =
+                star === 5
+                  ? reviews.star5
+                  : star === 4
+                    ? reviews.star4
+                    : star === 3
+                      ? reviews.star3
+                      : star === 2
+                        ? reviews.star2
+                        : reviews.star1
+              const pct = starShare(count, reviews.count)
+              return (
+                <div key={star} className="flex items-center justify-center gap-1 text-[14px]">
+                  <span className="text-star">
+                    <StarIcon />
+                  </span>
+                  <span>{star}</span>
+                  <span className="mx-2 h-2 w-[50%] overflow-hidden rounded bg-[#F2F4F7]">
+                    <span className="block h-full bg-buy-link" style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="w-7 font-semibold">{pct}%</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        {reviews.reviews.length > 0 ? (
+          <ul className="space-y-3 border-t border-[#E5E7EB] pt-3">
+            {reviews.reviews.map((item) => (
+              <li key={item.id} className="rounded-lg bg-[#F8FAFC] px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <span className="font-medium text-[#252A31]">{item.authorName}</span>
+                  <span className="inline-flex items-center gap-0.5 text-star">
+                    <StarIcon />
+                    <span className="text-[#667085]">{item.rating}/5</span>
+                  </span>
+                  {formatReviewTime(item.createdAt) ? (
+                    <span className="text-[#98A2B3]">{formatReviewTime(item.createdAt)}</span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-[14px] text-[#344054]">{item.comment}</p>
+                {item.reply ? (
+                  <div className="mt-2 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-[13px]">
+                    <p className="font-medium text-buy-link">
+                      Phản hồi từ {item.replyAuthorName || 'Shop'}
+                      {formatReviewTime(item.repliedAt) ? (
+                        <span className="ms-2 font-normal text-[#98A2B3]">
+                          {formatReviewTime(item.repliedAt)}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="mt-1 text-[#344054]">{item.reply}</p>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <button
+          type="button"
+          onClick={goWriteReview}
+          className="mx-auto h-10 w-1/2 cursor-pointer rounded-lg bg-buy-link font-header text-[14px] text-white"
+        >
+          Viết đánh giá
+        </button>
+        <p className="text-center text-[12px] text-[#98A2B3]">
+          Chỉ đánh giá SP đã mua trong 7 ngày tại tài khoản của bạn
+        </p>
+      </section>
 
       <div className="scroll-layer fixed inset-x-0 bottom-0 z-10 justify-center bg-white py-[10px]">
         <div className="mx-auto flex w-full max-w-[1200px] gap-2.5 px-4">
           <div className="flex min-w-0 flex-1 gap-2">
             <div className="relative h-12 w-12 shrink-0 overflow-hidden">
-              <Image src={product.image} alt="" width={48} height={48} className="aspect-square object-contain" unoptimized />
+              <ProductImage src={selectedImage} alt="" width={48} height={48} className="aspect-square object-contain" />
             </div>
             <div className="flex min-w-0 flex-col justify-center">
               <p className="truncate font-header text-[20px] font-bold text-[#333333]">{displayName}</p>
@@ -679,31 +932,37 @@ export default function ProductPurchaseForm({
           <button
             type="button"
             aria-label="Thêm vào giỏ hàng"
-            onClick={addCurrentToCart}
-            className="flex min-h-[48px] w-[100px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border border-buy-link bg-white px-0 py-2 text-buy-link"
+            onClick={() => addCurrentToCart()}
+            className={`flex min-h-[48px] w-[100px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-0 py-2 transition ${
+              cartBtnFlash
+                ? 'border-[#027A48] bg-[#ECFDF3] text-[#027A48]'
+                : 'border-buy-link bg-white text-buy-link'
+            }`}
           >
             <CartIcon />
-            <span className="text-[12px] font-medium">Thêm vào giỏ</span>
+            <span className="text-[12px] font-medium">{cartBtnFlash ? 'Đã thêm' : 'Thêm vào giỏ'}</span>
           </button>
           <button
             type="button"
             onClick={() => {
-              addCurrentToCart()
+              addCurrentToCart({ silent: true })
               router.push('/cart')
             }}
             className="min-h-[48px] min-w-[144px] shrink-0 cursor-pointer truncate rounded-lg bg-[#FC7600] px-[39px] py-2 font-medium text-white"
           >
             Mua ngay
           </button>
-          <button
-            type="button"
-            className="hidden min-h-[48px] w-[160px] shrink-0 cursor-pointer items-center justify-center rounded-lg bg-buy-link px-3 py-2 font-medium text-white sm:flex"
-          >
-            Trả chậm 0%
-            <ChevronRightIcon />
-          </button>
         </div>
       </div>
+
+      {cartToast ? (
+        <div
+          role="status"
+          className="cart-toast-enter pointer-events-none fixed bottom-20 left-1/2 z-[90] -translate-x-1/2 rounded-full bg-[#1A1A1A] px-4 py-2.5 text-[13px] font-medium text-white shadow-card"
+        >
+          Đã thêm vào giỏ hàng
+        </div>
+      ) : null}
 
       {warrantyOpen ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
@@ -884,6 +1143,7 @@ export default function ProductPurchaseForm({
           </div>
         </div>
       ) : null}
+
     </div>
   )
 }

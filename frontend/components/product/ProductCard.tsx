@@ -1,14 +1,18 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { StarIcon } from '@/components/product/CategoryIcons'
+import ProductImage from '@/components/product/ProductImage'
 import {
   discountPercent,
   formatSold,
   listingMeta,
+  catalogDisplayName,
+  catalogDisplayOriginal,
+  catalogDisplayPrice,
   listingName,
+  listingOriginalPrice,
   listingPrice,
   promoMeta,
   type Product,
@@ -23,8 +27,15 @@ export default function ProductCard({ product, listing = false }: { product: Pro
   const meta = promoMeta(product)
   const extras = listingMeta(product)
   const [storage, setStorage] = useState(extras.defaultStorage || extras.storages[0]?.label || '')
-  const displayName = listing ? listingName(product, storage) : product.name
-  const displayPrice = listing ? listingPrice(product, storage) : product.price
+  const fallbackPrice = catalogDisplayPrice(product)
+  const displayName = listing && storage ? listingName(product, storage) : catalogDisplayName(product)
+  const displayPrice = listing ? listingPrice(product, storage) : fallbackPrice
+  const selectedOriginal = listing
+    ? listingOriginalPrice(product, storage)
+    : catalogDisplayOriginal(product)
+  const selectedDiscount = selectedOriginal
+    ? Math.round((1 - displayPrice / selectedOriginal) * 100)
+    : discountPercent({ ...product, price: displayPrice, originalPrice: selectedOriginal })
 
   if (!listing) {
     return (
@@ -33,38 +44,43 @@ export default function ProductCard({ product, listing = false }: { product: Pro
         className="group flex flex-col gap-[11px] rounded-[6px] bg-white p-[10px] transition-shadow duration-200 hover:shadow-card"
       >
         <div className="relative mx-auto aspect-square w-full overflow-hidden">
-          <Image
+          <ProductImage
             src={product.image}
             alt={product.name}
             fill
             className="object-contain p-2 transition-transform duration-300 group-hover:scale-105"
             sizes="224px"
-            unoptimized
           />
         </div>
         <div className="line-clamp-2 h-[40px] w-full font-header text-[14px] font-medium leading-5 text-[#1D2939]">
-          {product.name}
+          {displayName}
         </div>
         <span className="h-[20px] w-fit font-header text-[16px] font-medium leading-5 text-[#DD2F2C]">
-          {formatPromoPrice(product.price)}
+          {formatPromoPrice(displayPrice)}
         </span>
         <p className="min-h-4 text-[12px] text-on-surface-variant">
-          {product.originalPrice ? (
+          {selectedOriginal ? (
             <>
-              <span className="line-through">{formatPromoPrice(product.originalPrice)}</span>
-              {discount > 0 ? <span className="ml-1 text-[#DD2F2C]">-{discount}%</span> : null}
+              <span className="line-through">{formatPromoPrice(selectedOriginal)}</span>
+              {selectedDiscount > 0 ? <span className="ml-1 text-[#DD2F2C]">-{selectedDiscount}%</span> : null}
             </>
           ) : (
             '\u00a0'
           )}
         </p>
         <div className="flex h-[12px] w-full items-center font-header text-[12px] leading-[12px] text-on-surface-variant">
-          <span className="text-star">
-            <StarIcon />
-          </span>
-          <span>
-            {meta.rating} • {formatSold(meta.sold)}
-          </span>
+          {meta.rating != null ? (
+            <>
+              <span className="text-star">
+                <StarIcon />
+              </span>
+              <span>
+                {meta.rating} • {formatSold(meta.sold)}
+              </span>
+            </>
+          ) : (
+            <span>{formatSold(meta.sold)}</span>
+          )}
         </div>
         <span className="mt-1 flex h-[32px] w-full items-center justify-center rounded-lg bg-buy-link-bg font-header text-[14px] font-medium text-buy-link transition-colors duration-200 group-hover:bg-buy-link group-hover:text-white">
           Mua ngay
@@ -78,18 +94,14 @@ export default function ProductCard({ product, listing = false }: { product: Pro
       <Link href={`/products/${product.slug}`} className="absolute inset-0 z-0" aria-label={displayName} />
       <div className="pointer-events-none relative z-10 flex h-full flex-col">
         <div className="relative -mx-[10px] -mt-[10px] size-[223.6px] shrink-0 overflow-hidden rounded-none">
-          <Image
+          <ProductImage
             src={product.image}
             alt={displayName}
             fill
             className="size-full overflow-hidden rounded-none object-contain p-2"
             sizes="224px"
-            unoptimized
           />
         </div>
-        <span className="mt-2 flex h-[26px] w-fit items-center truncate rounded bg-slot-track p-1 font-header text-[12px] leading-[18px] text-[#667085]">
-          Trả chậm 0%
-        </span>
         <div className="mt-2 line-clamp-2 min-h-10 font-header text-[14px] font-medium leading-5 text-[#1D2939]">
           {displayName}
         </div>
@@ -136,13 +148,25 @@ export default function ProductCard({ product, listing = false }: { product: Pro
         <span className="mt-2 h-5 w-fit font-header text-[16px] font-medium leading-5 text-[#DD2F2C]">
           {formatPromoPrice(displayPrice)}
         </span>
+        {selectedOriginal ? (
+          <p className="mt-1 text-[12px] text-[#667085]">
+            <span className="line-through">{formatPromoPrice(selectedOriginal)}</span>
+            {selectedDiscount > 0 ? <span className="ml-1 text-[#DD2F2C]">-{selectedDiscount}%</span> : null}
+          </p>
+        ) : null}
         <div className="mt-auto flex h-3 w-full items-center font-header text-[12px] leading-3 text-on-surface-variant">
-          <span className="text-star">
-            <StarIcon />
-          </span>
-          <span>
-            {meta.rating} • {formatSold(meta.sold)}
-          </span>
+          {meta.rating != null ? (
+            <>
+              <span className="text-star">
+                <StarIcon />
+              </span>
+              <span>
+                {meta.rating} • {formatSold(meta.sold)}
+              </span>
+            </>
+          ) : (
+            <span>{formatSold(meta.sold)}</span>
+          )}
         </div>
       </div>
     </div>

@@ -9,7 +9,30 @@ export type Product = {
   originalPrice?: number
   image: string
   shortDescription: string
+  /** Real units sold from COMPLETED orders (API). */
+  soldCount?: number
+  /** Average customer star rating from reviews (API). */
+  ratingAvg?: number
+  /** Number of customer reviews (API). */
+  ratingCount?: number
   specs: { label: string; value: string }[]
+  variants?: ProductVariant[]
+}
+
+export type ProductVariant = {
+  id?: number
+  storage: string
+  color: string
+  colorName: string
+  stock: number
+  unitPrice: number
+  originalPrice?: number | null
+  image?: string | null
+}
+
+export function variantDisplayImage(product: Pick<Product, 'image'>, variant?: { image?: string | null } | null) {
+  const colorImage = variant?.image?.trim()
+  return colorImage || product.image
 }
 
 export const CATEGORIES: { slug: ProductCategory; label: string }[] = [
@@ -40,6 +63,46 @@ export function getProductBySlug(products: Product[], slug: string) {
 }
 
 export function productBrand(product: Product) {
+  // Prefer admin-set brand stored as spec "Thương hiệu"
+  const fromSpec = product.specs
+    ?.find((row) => row.label.trim().toLowerCase() === 'thương hiệu')
+    ?.value?.trim()
+  if (fromSpec) {
+    const lower = fromSpec.toLowerCase()
+    const cat = product.category
+    if (cat === 'tablet' && (lower === 'apple' || lower === 'ipad' || lower === 'iphone')) return 'ipad'
+    if (cat === 'laptop' && (lower === 'apple' || lower === 'macbook' || lower === 'iphone')) return 'macbook'
+    if (lower === 'apple' || lower === 'iphone') return 'apple'
+    if (lower === 'ipad') return 'ipad'
+    if (lower === 'macbook') return 'macbook'
+    if (lower === 'samsung') return 'samsung'
+    if (lower === 'xiaomi') return 'xiaomi'
+    if (lower === 'oppo') return 'oppo'
+    if (lower === 'vivo') return 'vivo'
+    if (lower === 'realme') return 'realme'
+    if (lower === 'nokia') return 'nokia'
+    if (lower === 'asus') return 'asus'
+    if (lower === 'hp') return 'hp'
+    if (lower === 'dell') return 'dell'
+    if (lower === 'lenovo') return 'lenovo'
+    if (lower === 'acer') return 'acer'
+    if (lower === 'msi') return 'msi'
+    if (lower === 'gigabyte') return 'gigabyte'
+    if (lower === 'sony') return 'sony'
+    if (lower === 'logitech') return 'logitech'
+    if (lower === 'anker') return 'anker'
+    if (lower === 'baseus') return 'baseus'
+    if (lower === 'ugreen') return 'ugreen'
+    if (lower === 'sandisk') return 'sandisk'
+    if (lower === 'motorola') return 'motorola'
+    if (lower === 'honor') return 'honor'
+    if (lower === 'huawei') return 'huawei'
+    if (lower === 'kidcare') return 'kidcare'
+    if (lower === 'lg') return 'lg'
+    if (lower === 'tcl') return 'tcl'
+    if (/^[a-z0-9-]+$/.test(lower)) return lower
+  }
+
   const name = product.name.toLowerCase()
   if (product.category === 'monitor') {
     if (name.includes('samsung') || name.includes('odyssey') || name.includes('viewfinity')) return 'samsung'
@@ -68,6 +131,28 @@ export function productBrand(product: Product) {
     if (name.includes('acer') || name.includes('aspire') || name.includes('nitro')) return 'acer'
     if (name.includes('msi')) return 'msi'
     if (name.includes('gigabyte')) return 'gigabyte'
+    return 'other'
+  }
+  if (product.category === 'accessory') {
+    if (name.includes('airpods') || name.includes('iphone') || name.includes('apple') || name.includes('ốp')) return 'apple'
+    if (name.includes('samsung') || name.includes('galaxy') || name.includes('buds')) return 'samsung'
+    if (name.includes('sony')) return 'sony'
+    if (name.includes('logitech') || name.includes('mx master')) return 'logitech'
+    if (name.includes('xiaomi') || name.includes('redmi')) return 'xiaomi'
+    if (name.includes('anker')) return 'anker'
+    if (name.includes('baseus')) return 'baseus'
+    if (name.includes('ugreen')) return 'ugreen'
+    if (name.includes('sandisk')) return 'sandisk'
+    return 'other'
+  }
+  if (product.category === 'smartwatch') {
+    if (name.includes('apple') || name.includes('iphone')) return 'apple'
+    if (name.includes('samsung') || name.includes('galaxy')) return 'samsung'
+    if (name.includes('xiaomi') || name.includes('redmi')) return 'xiaomi'
+    if (name.includes('oppo')) return 'oppo'
+    if (name.includes('huawei')) return 'huawei'
+    if (name.includes('kidcare') || name.includes('kid care')) return 'kidcare'
+    if (name.includes('realme')) return 'realme'
     return 'other'
   }
   if (name.includes('iphone') || name.includes('apple')) return 'apple'
@@ -108,10 +193,10 @@ export function sortProducts(products: Product[], sort: string) {
     return list.sort((a, b) => discountPercent(b) - discountPercent(a))
   }
   if (sort === 'price' || sort === 'price-asc') {
-    return list.sort((a, b) => a.price - b.price)
+    return list.sort((a, b) => catalogDisplayPrice(a) - catalogDisplayPrice(b))
   }
   if (sort === 'price-desc') {
-    return list.sort((a, b) => b.price - a.price)
+    return list.sort((a, b) => catalogDisplayPrice(b) - catalogDisplayPrice(a))
   }
   return list
 }
@@ -124,6 +209,62 @@ export function featuredProducts(products: Product[]) {
 
 export function saleProducts(products: Product[]) {
   return products.filter((product) => Boolean(product.originalPrice))
+}
+
+const CAPACITY_ORDER = ['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB']
+
+export function sortStorages(storages: string[]) {
+  return [...storages].sort((a, b) => {
+    const left = CAPACITY_ORDER.indexOf(a)
+    const right = CAPACITY_ORDER.indexOf(b)
+    if (left === -1 && right === -1) return a.localeCompare(b, 'vi')
+    if (left === -1) return 1
+    if (right === -1) return -1
+    return left - right
+  })
+}
+
+export function productVariants(product: Product) {
+  return (product.variants || []).filter((row) => row.storage || row.color)
+}
+
+export function storagesFromCapacitySpec(spec: string) {
+  const slash = spec.indexOf('/')
+  const romPart = slash >= 0 ? spec.slice(slash + 1) : spec
+  return sortStorages([
+    ...new Set(
+      [...romPart.matchAll(/(\d+)\s*(GB|TB)/gi)].map((match) => `${match[1]} ${match[2].toUpperCase()}`),
+    ),
+  ])
+}
+
+export function productStorages(product: Product) {
+  const fromVariants = [...new Set(productVariants(product).map((row) => row.storage).filter(Boolean))]
+  if (fromVariants.length > 0) return sortStorages(fromVariants)
+  const romSpec =
+    product.specs.find((item) => item.label === 'RAM / ROM')?.value ??
+    product.specs.find((item) => item.label === 'RAM / SSD')?.value ??
+    ''
+  return storagesFromCapacitySpec(romSpec)
+}
+
+export function storagePrice(product: Product, storage?: string) {
+  const rows = productVariants(product).filter((row) => !storage || row.storage === storage)
+  if (rows.length === 0) return product.price
+  return Math.min(...rows.map((row) => row.unitPrice || product.price))
+}
+
+export function defaultListingStorage(product: Product) {
+  const storages = productStorages(product)
+  const stocked = storages.find((storage) =>
+    productVariants(product).some((row) => row.storage === storage && row.stock > 0),
+  )
+  return stocked || storages[0] || ''
+}
+
+export function productColorDots(product: Product) {
+  const colors = [...new Set(productVariants(product).map((row) => row.color).filter(Boolean))]
+  return colors
 }
 
 export function listingMeta(product: Product) {
@@ -142,29 +283,22 @@ export function listingMeta(product: Product) {
     }
   }
 
+  // Accessories / smartwatch: no storage GB selector on cards or PDP.
+  if (product.category === 'accessory' || product.category === 'smartwatch') {
+    return {
+      specChips: [],
+      storages: [],
+      defaultStorage: '',
+      colors: ['#1A1A1A', '#C0C0C0', '#4A90D9'],
+    }
+  }
+
   const screen = product.specs.find((item) => item.label === 'Màn hình')?.value ?? ''
   const screenMatch = screen.match(/^(\d+(?:\.\d+)?)\s*inch\s+(.+)$/i)
   const specChips = screenMatch ? [screenMatch[2], `${screenMatch[1]}"`] : []
 
-  const romSpec =
-    product.specs.find((item) => item.label === 'RAM / ROM')?.value ??
-    product.specs.find((item) => item.label === 'RAM / SSD')?.value ??
-    ''
-  const romMatch = romSpec.match(/\/\s*(\d+)\s*(GB|TB)/i)
-  const selected = romMatch ? `${romMatch[1]} ${romMatch[2].toUpperCase()}` : ''
-  const brand = productBrand(product)
-  const pool =
-    product.category === 'laptop'
-      ? ['256 GB', '512 GB', '1 TB']
-      : product.category === 'tablet'
-        ? brand === 'ipad'
-          ? ['128 GB', '256 GB', '512 GB', '1 TB']
-          : ['128 GB', '256 GB', '512 GB']
-        : brand === 'apple'
-          ? ['128 GB', '256 GB', '512 GB', '1 TB']
-          : ['128 GB', '256 GB', '512 GB']
-  const labels = selected && !pool.includes(selected) ? [selected, ...pool] : pool
-  const storages = labels.slice(0, 4).map((label) => ({ label, active: label === selected }))
+  const selected = defaultListingStorage(product)
+  const storages = productStorages(product).map((label) => ({ label, active: label === selected }))
 
   const palettes: Record<string, string[]> = {
     apple: ['#6B1C2A', '#B8C9D4', '#2C2C2C', '#D9D4CE'],
@@ -187,26 +321,50 @@ export function listingMeta(product: Product) {
     honor: ['#111111', '#C0C0C0', '#4A90D9'],
   }
 
+  const variantColors = productColorDots(product)
   return {
     specChips,
     storages,
     defaultStorage: selected,
-    colors: palettes[productBrand(product)] ?? ['#1A1A1A', '#C0C0C0', '#4A90D9'],
+    colors: variantColors.length > 0 ? variantColors : palettes[productBrand(product)] ?? ['#1A1A1A', '#C0C0C0', '#4A90D9'],
   }
 }
 
-const STORAGE_PRICE: Record<string, number> = {
-  '128 GB': 0,
-  '256 GB': 3_000_000,
-  '512 GB': 7_000_000,
-  '1 TB': 15_000_000,
-  '2 TB': 23_000_000,
+export function listingPrice(product: Product, storage?: string) {
+  return storagePrice(product, storage)
 }
 
-export function listingPrice(product: Product, storage: string) {
-  const base = listingMeta(product).defaultStorage
-  const delta = (STORAGE_PRICE[storage] ?? 0) - (STORAGE_PRICE[base] ?? 0)
-  return Math.max(product.price + delta, 990_000)
+export function listingOriginalPrice(product: Product, storage?: string) {
+  const rows = productVariants(product).filter((row) => !storage || row.storage === storage)
+  const fromVariant = rows
+    .map((row) => row.originalPrice)
+    .filter((value): value is number => typeof value === 'number' && value > 0)
+  const price = listingPrice(product, storage)
+  if (fromVariant.length > 0) {
+    const original = Math.max(...fromVariant)
+    return original > price ? original : undefined
+  }
+  return product.originalPrice && product.originalPrice > price ? product.originalPrice : undefined
+}
+
+function usesCapacityListing(product: Product) {
+  return product.category === 'phone' || product.category === 'laptop' || product.category === 'tablet'
+}
+
+export function catalogDisplayPrice(product: Product) {
+  if (!usesCapacityListing(product)) return listingPrice(product)
+  return listingPrice(product, defaultListingStorage(product) || undefined)
+}
+
+export function catalogDisplayOriginal(product: Product) {
+  if (!usesCapacityListing(product)) return listingOriginalPrice(product)
+  return listingOriginalPrice(product, defaultListingStorage(product) || undefined)
+}
+
+export function catalogDisplayName(product: Product) {
+  if (!usesCapacityListing(product)) return product.name
+  const storage = defaultListingStorage(product)
+  return storage ? listingName(product, storage) : product.name
 }
 
 export function listingName(product: Product, storage: string) {
@@ -218,12 +376,13 @@ export function listingName(product: Product, storage: string) {
 }
 
 export function promoMeta(product: Product) {
-  const n = Number(product.id.replace(/\D/g, '')) || 1
-  const rating = Math.round((4.6 + ((n * 7) % 5) / 10) * 10) / 10
-  const sold = 80 + n * 137
-  const quotaTotal = [5, 10, 3][n % 3]
-  const quotaUsed = Math.min(quotaTotal, 1 + (n % quotaTotal))
-  return { rating, sold, quotaUsed, quotaTotal }
+  const ratingCount = typeof product.ratingCount === 'number' ? Math.max(0, product.ratingCount) : 0
+  const rating =
+    ratingCount > 0 && typeof product.ratingAvg === 'number'
+      ? Math.round(Math.max(0, product.ratingAvg) * 10) / 10
+      : null
+  const sold = typeof product.soldCount === 'number' ? Math.max(0, product.soldCount) : 0
+  return { rating, ratingCount, sold }
 }
 
 export function formatSold(count: number) {

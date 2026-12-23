@@ -8,6 +8,8 @@ import backend.auth.adapter.out.persistence.repository.AccountJpaRepository;
 import backend.auth.adapter.out.persistence.repository.CustomerJpaRepository;
 import backend.auth.adapter.out.persistence.repository.SellerJpaRepository;
 import backend.auth.adapter.out.persistence.repository.SellerStaffJpaRepository;
+import backend.auth.application.model.AdminCustomerAccount;
+import backend.auth.application.model.AdminSellerAccount;
 import backend.auth.application.port.out.AuthAccountPort;
 import backend.auth.domain.model.Account;
 import backend.auth.domain.model.Role;
@@ -88,21 +90,29 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
             seller.setAccount(saved);
             seller.setShopName(shopName == null || shopName.isBlank() ? "TechStore Shop" : shopName);
             SellerEntity savedSeller = sellerJpaRepository.save(seller);
-            linkStaff(savedSeller, saved, SellerStaffRole.OWNER);
+            linkStaff(savedSeller, saved, SellerStaffRole.OWNER, null);
         }
         return AccountPersistenceMapper.toDomain(saved);
     }
 
     @Override
     @Transactional
-    public Account saveSellerStaffAccount(Account account, Long sellerId, SellerStaffRole staffRole) {
+    public Account saveSellerStaffAccount(Account account, Long sellerId, SellerStaffRole staffRole, String employeeCode) {
         SellerEntity seller = sellerJpaRepository.findById(sellerId)
                 .orElseThrow(() -> new AuthException("Khong tim thay cua hang"));
         AccountEntity entity = AccountPersistenceMapper.toNewEntity(account);
         entity.setRole(Role.SELLER);
         AccountEntity saved = accountJpaRepository.save(entity);
-        linkStaff(seller, saved, staffRole == null ? SellerStaffRole.STAFF : staffRole);
+        linkStaff(seller, saved, staffRole == null ? SellerStaffRole.STAFF : staffRole, employeeCode);
         return AccountPersistenceMapper.toDomain(saved);
+    }
+
+    @Override
+    public boolean existsSellerStaffByEmployeeCode(String employeeCode) {
+        if (employeeCode == null || employeeCode.isBlank()) {
+            return false;
+        }
+        return sellerStaffJpaRepository.existsByEmployeeCodeIgnoreCase(employeeCode.trim());
     }
 
     @Override
@@ -115,7 +125,7 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
                 .orElseThrow(() -> new AuthException("Khong tim thay cua hang"));
         AccountEntity account = accountJpaRepository.findById(accountId)
                 .orElseThrow(() -> new AuthException("Khong tim thay tai khoan"));
-        linkStaff(seller, account, staffRole == null ? SellerStaffRole.STAFF : staffRole);
+        linkStaff(seller, account, staffRole == null ? SellerStaffRole.STAFF : staffRole, null);
     }
 
     @Override
@@ -142,7 +152,67 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
                 .toList();
     }
 
-    private void linkStaff(SellerEntity seller, AccountEntity account, SellerStaffRole role) {
+    @Override
+    public List<AdminCustomerAccount> listCustomers() {
+        return customerJpaRepository.findAllByAccountRole(Role.CUSTOMER).stream()
+                .map(c -> new AdminCustomerAccount(
+                        c.getAccount().getId(),
+                        c.getAccount().getEmail(),
+                        c.getAccount().getFullName(),
+                        c.getPhone() == null ? "" : c.getPhone(),
+                        c.getAccount().isEnabled(),
+                        c.getLoyaltyPoints(),
+                        c.getMembershipTierCode() == null ? "STANDARD" : c.getMembershipTierCode(),
+                        c.getLifetimeSpent(),
+                        c.isTierManualLocked()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<AdminSellerAccount> listSellerAccounts(Long sellerId) {
+        return sellerStaffJpaRepository.findBySellerId(sellerId).stream()
+                .map(s -> new AdminSellerAccount(
+                        s.getAccount().getId(),
+                        s.getAccount().getEmail(),
+                        s.getAccount().getFullName(),
+                        s.getStaffRole().name(),
+                        s.getSeller().getShopName(),
+                        s.getAccount().isEnabled(),
+                        s.getStoreId(),
+                        s.getEmployeeCode()
+                ))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void setAccountEnabled(Long accountId, boolean enabled) {
+        AccountEntity account = accountJpaRepository.findById(accountId)
+                .orElseThrow(() -> new AuthException("Khong tim thay tai khoan"));
+        account.setEnabled(enabled);
+        accountJpaRepository.save(account);
+    }
+
+    @Override
+    @Transactional
+    public void updateSellerStaffStore(Long accountId, Long storeId) {
+        SellerStaffEntity staff = sellerStaffJpaRepository.findByAccount_Id(accountId)
+                .orElseThrow(() -> new AuthException("Khong tim thay tai khoan seller"));
+        staff.setStoreId(storeId);
+        sellerStaffJpaRepository.save(staff);
+    }
+
+    @Override
+    @Transactional
+    public void updatePasswordHash(String email, String passwordHash) {
+        AccountEntity entity = accountJpaRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AuthException("Khong tim thay tai khoan"));
+        entity.setPasswordHash(passwordHash);
+        accountJpaRepository.save(entity);
+    }
+
+    private void linkStaff(SellerEntity seller, AccountEntity account, SellerStaffRole role, String employeeCode) {
         if (sellerStaffJpaRepository.existsByAccount_Id(account.getId())) {
             return;
         }
@@ -150,6 +220,9 @@ public class AuthPersistenceAdapter implements AuthAccountPort {
         staff.setSeller(seller);
         staff.setAccount(account);
         staff.setStaffRole(role);
+        if (employeeCode != null && !employeeCode.isBlank()) {
+            staff.setEmployeeCode(employeeCode.trim());
+        }
         sellerStaffJpaRepository.save(staff);
     }
 

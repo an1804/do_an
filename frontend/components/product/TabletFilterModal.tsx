@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useRef, useEffect, type PointerEvent, type ReactNode } from 'react'
 import {
+  BATTERY_OPTIONS,
   NETWORK_OPTIONS,
   PRICE_CHIPS,
   PRICE_MAX,
@@ -277,6 +278,19 @@ export default function TabletFilterModal({
                   label={item}
                   active={draft.storages.includes(item)}
                   onClick={() => onChange({ ...draft, storages: toggleFilterValue(draft.storages, item) })}
+                />
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Dung lượng pin">
+            <div className="flex flex-wrap gap-2">
+              {BATTERY_OPTIONS.map((item) => (
+                <FilterChip
+                  key={item.key}
+                  label={item.label}
+                  active={draft.batteries.includes(item.key)}
+                  onClick={() => onChange({ ...draft, batteries: toggleFilterValue(draft.batteries, item.key) })}
                 />
               ))}
             </div>

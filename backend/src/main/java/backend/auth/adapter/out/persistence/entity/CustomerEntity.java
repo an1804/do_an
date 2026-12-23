@@ -30,4 +30,16 @@ public class CustomerEntity {
 
     @Column(unique = true, length = 20)
     private String phone;
+
+    @Column(name = "loyalty_points", nullable = false)
+    private long loyaltyPoints = 0L;
+
+    @Column(name = "membership_tier_code", nullable = false, length = 32)
+    private String membershipTierCode = "STANDARD";
+
+    @Column(name = "lifetime_spent", nullable = false)
+    private long lifetimeSpent = 0L;
+
+    @Column(name = "tier_manual_locked", nullable = false)
+    private boolean tierManualLocked = false;
 }

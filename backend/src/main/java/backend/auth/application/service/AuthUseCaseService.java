@@ -1,6 +1,7 @@
 package backend.auth.application.service;
 
 import backend.auth.application.model.AuthResult;
+import backend.auth.application.model.PasswordResetChallenge;
 import backend.auth.application.model.RegisterOtpChallenge;
 import backend.auth.application.model.RegisterOtpResult;
 import backend.auth.application.model.SessionResult;
@@ -8,20 +9,26 @@ import backend.auth.application.port.in.GetSessionUseCase;
 import backend.auth.application.port.in.LoginUseCase;
 import backend.auth.application.port.in.LogoutUseCase;
 import backend.auth.application.port.in.RefreshSessionUseCase;
+import backend.auth.application.port.in.RequestPasswordResetOtpUseCase;
 import backend.auth.application.port.in.RequestRegisterOtpUseCase;
+import backend.auth.application.port.in.ResendPasswordResetOtpUseCase;
 import backend.auth.application.port.in.ResendRegisterOtpUseCase;
+import backend.auth.application.port.in.ResetPasswordUseCase;
 import backend.auth.application.port.in.VerifyRegisterOtpUseCase;
 import backend.auth.application.port.in.command.LoginCommand;
 import backend.auth.application.port.in.command.LogoutCommand;
 import backend.auth.application.port.in.command.RefreshSessionCommand;
 import backend.auth.application.port.in.command.RegisterCustomerCommand;
+import backend.auth.application.port.in.command.ResetPasswordCommand;
 import backend.auth.application.port.in.command.VerifyRegisterOtpCommand;
 import backend.auth.application.port.out.AuthAccountPort;
 import backend.auth.application.port.out.AuthMailPort;
 import backend.auth.application.port.out.AuthSecurityPort;
+import backend.auth.application.port.out.PasswordResetOtpPort;
 import backend.auth.application.port.out.RegisterOtpPort;
 import backend.auth.domain.model.Account;
 import backend.auth.domain.model.Role;
+import backend.loyalty.application.port.in.AwardLoyaltyForOrderUseCase;
 import backend.shared.exception.AuthException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
@@ -37,6 +44,9 @@ public class AuthUseCaseService implements
         RequestRegisterOtpUseCase,
         VerifyRegisterOtpUseCase,
         ResendRegisterOtpUseCase,
+        RequestPasswordResetOtpUseCase,
+        ResendPasswordResetOtpUseCase,
+        ResetPasswordUseCase,
         LoginUseCase,
         RefreshSessionUseCase,
         LogoutUseCase,
@@ -49,19 +59,25 @@ public class AuthUseCaseService implements
     private final AuthAccountPort authAccountPort;
     private final AuthSecurityPort authSecurityPort;
     private final RegisterOtpPort registerOtpPort;
+    private final PasswordResetOtpPort passwordResetOtpPort;
     private final AuthMailPort authMailPort;
+    private final AwardLoyaltyForOrderUseCase awardLoyaltyForOrderUseCase;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AuthUseCaseService(
             AuthAccountPort authAccountPort,
             AuthSecurityPort authSecurityPort,
             RegisterOtpPort registerOtpPort,
-            AuthMailPort authMailPort
+            PasswordResetOtpPort passwordResetOtpPort,
+            AuthMailPort authMailPort,
+            AwardLoyaltyForOrderUseCase awardLoyaltyForOrderUseCase
     ) {
         this.authAccountPort = authAccountPort;
         this.authSecurityPort = authSecurityPort;
         this.registerOtpPort = registerOtpPort;
+        this.passwordResetOtpPort = passwordResetOtpPort;
         this.authMailPort = authMailPort;
+        this.awardLoyaltyForOrderUseCase = awardLoyaltyForOrderUseCase;
     }
 
     @Override
@@ -170,8 +186,102 @@ public class AuthUseCaseService implements
                 true
         );
         Account saved = authAccountPort.saveCustomer(account, challenge.phone());
+        awardLoyaltyForOrderUseCase.backfillCompletedOrders(challenge.phone());
         registerOtpPort.deleteByEmail(email);
         return tokens(saved);
+    }
+
+    @Override
+    @Transactional
+    public RegisterOtpResult requestPasswordResetOtp(String rawEmail) {
+        String email = normalizeEmail(rawEmail);
+        Account account = authAccountPort.loadByEmail(email)
+                .orElseThrow(() -> new AuthException("Email khong ton tai trong he thong"));
+        if (!account.enabled()) {
+            throw new AuthException("Tai khoan da bi vo hieu hoa");
+        }
+        Instant now = Instant.now();
+        passwordResetOtpPort.findByEmail(email).ifPresent(existing -> {
+            if (Duration.between(existing.sentAt(), now).getSeconds() < OTP_RESEND_SECONDS) {
+                throw new AuthException("Vui long doi truoc khi gui lai ma");
+            }
+        });
+        String code = generateOtp();
+        PasswordResetChallenge challenge = new PasswordResetChallenge(
+                email,
+                account.fullName() == null || account.fullName().isBlank() ? email : account.fullName(),
+                authSecurityPort.encodePassword(code),
+                now.plusSeconds(OTP_TTL_SECONDS),
+                now,
+                0
+        );
+        persistAndSendPasswordReset(challenge, code);
+        return new RegisterOtpResult(email, OTP_TTL_SECONDS);
+    }
+
+    @Override
+    @Transactional
+    public RegisterOtpResult resendPasswordResetOtp(String rawEmail) {
+        String email = normalizeEmail(rawEmail);
+        PasswordResetChallenge existing = passwordResetOtpPort.findByEmail(email)
+                .orElseThrow(() -> new AuthException("Khong tim thay yeu cau dat lai mat khau. Hay nhap lai email."));
+        Instant now = Instant.now();
+        if (Duration.between(existing.sentAt(), now).getSeconds() < OTP_RESEND_SECONDS) {
+            throw new AuthException("Vui long doi truoc khi gui lai ma");
+        }
+        Account account = authAccountPort.loadByEmail(email)
+                .orElseThrow(() -> {
+                    passwordResetOtpPort.deleteByEmail(email);
+                    return new AuthException("Email khong ton tai trong he thong");
+                });
+        if (!account.enabled()) {
+            passwordResetOtpPort.deleteByEmail(email);
+            throw new AuthException("Tai khoan da bi vo hieu hoa");
+        }
+        String code = generateOtp();
+        PasswordResetChallenge next = existing.withCode(
+                authSecurityPort.encodePassword(code),
+                now.plusSeconds(OTP_TTL_SECONDS),
+                now
+        );
+        persistAndSendPasswordReset(next, code);
+        return new RegisterOtpResult(email, OTP_TTL_SECONDS);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordCommand command) {
+        String email = normalizeEmail(command.email());
+        String code = required(command.code(), "Ma xac nhan khong duoc de trong");
+        String newPassword = required(command.newPassword(), "Mat khau moi khong duoc de trong");
+        if (newPassword.length() < 6) {
+            throw new AuthException("Mat khau phai co it nhat 6 ky tu");
+        }
+        PasswordResetChallenge challenge = passwordResetOtpPort.findByEmail(email)
+                .orElseThrow(() -> new AuthException("Ma xac nhan khong hop le hoac da het han"));
+        Instant now = Instant.now();
+        if (now.isAfter(challenge.expiresAt())) {
+            passwordResetOtpPort.deleteByEmail(email);
+            throw new AuthException("Ma xac nhan khong hop le hoac da het han");
+        }
+        if (challenge.attemptCount() >= OTP_MAX_ATTEMPTS) {
+            throw new AuthException("Ma xac nhan da het luot thu. Hay gui lai ma");
+        }
+        if (!authSecurityPort.matchesPassword(code, challenge.codeHash())) {
+            passwordResetOtpPort.save(challenge.withAttemptCount(challenge.attemptCount() + 1));
+            throw new AuthException("Ma xac nhan khong dung");
+        }
+        Account account = authAccountPort.loadByEmail(email)
+                .orElseThrow(() -> {
+                    passwordResetOtpPort.deleteByEmail(email);
+                    return new AuthException("Email khong ton tai trong he thong");
+                });
+        if (!account.enabled()) {
+            passwordResetOtpPort.deleteByEmail(email);
+            throw new AuthException("Tai khoan da bi vo hieu hoa");
+        }
+        authAccountPort.updatePasswordHash(email, authSecurityPort.encodePassword(newPassword));
+        passwordResetOtpPort.deleteByEmail(email);
     }
 
     @Override
@@ -251,6 +361,19 @@ public class AuthUseCaseService implements
             throw ex;
         } catch (RuntimeException ex) {
             registerOtpPort.deleteByEmail(challenge.email());
+            throw new AuthException("Khong gui duoc email xac nhan. Vui long thu lai.");
+        }
+    }
+
+    private void persistAndSendPasswordReset(PasswordResetChallenge challenge, String code) {
+        passwordResetOtpPort.save(challenge);
+        try {
+            authMailPort.sendPasswordResetOtp(challenge.email(), challenge.fullName(), code);
+        } catch (AuthException ex) {
+            passwordResetOtpPort.deleteByEmail(challenge.email());
+            throw ex;
+        } catch (RuntimeException ex) {
+            passwordResetOtpPort.deleteByEmail(challenge.email());
             throw new AuthException("Khong gui duoc email xac nhan. Vui long thu lai.");
         }
     }

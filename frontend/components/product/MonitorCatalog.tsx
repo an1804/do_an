@@ -15,7 +15,7 @@ import {
 } from '@/lib/monitor-filters'
 import { sortProducts, type Product } from '@/lib/products'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 60
 
 function filtersFromQuery(brand: string, type: string, size: string): MonitorFilterState {
   if (brand) return { ...EMPTY_MONITOR_FILTERS, brands: [brand] }

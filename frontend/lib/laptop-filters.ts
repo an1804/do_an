@@ -1,4 +1,4 @@
-import { productBrand, type Product } from '@/lib/products'
+import { catalogDisplayPrice, productBrand, sortStorages, storagesFromCapacitySpec, type Product } from '@/lib/products'
 
 export type LaptopFilterState = {
   brands: string[]
@@ -40,10 +40,7 @@ export const LAPTOP_BRANDS = [
   { slug: 'gigabyte', label: 'Gigabyte', src: '/brands/gigabyte.png' },
 ]
 
-export const LAPTOP_EXTRAS = [
-  { slug: 'ai', label: 'Laptop AI' },
-  { slug: 'gaming', label: 'Laptop Gaming' },
-]
+export const LAPTOP_EXTRAS: { slug: string; label: string }[] = []
 
 export const PRICE_CHIPS = [
   { key: 'u10', label: 'Dưới 10 triệu', min: 0, max: 10_000_000 },
@@ -71,7 +68,7 @@ export const CPU_OPTIONS = [
   { key: 'apple-m', label: 'Apple M' },
 ]
 export const SCREEN_OPTIONS = ['13 inch', '14 inch', '15.6 inch', '16 inch']
-export const STORAGE_OPTIONS = ['256 GB', '512 GB', '1 TB']
+export const STORAGE_OPTIONS = ['256 GB', '512 GB', '1 TB', '2 TB']
 export const GPU_OPTIONS = [
   { key: 'onboard', label: 'Onboard / Intel Arc' },
   { key: '4050', label: 'RTX 4050' },
@@ -96,10 +93,10 @@ function laptopRam(product: Product) {
   return match ? `${match[1]} GB` : ''
 }
 
-function laptopStorage(product: Product) {
-  const match = specValue(product, 'RAM / SSD').match(/\/\s*(\d+)\s*(GB|TB)/i)
-  if (!match) return ''
-  return `${match[1]} ${match[2].toUpperCase()}`
+function laptopStorages(product: Product) {
+  const fromVariants = [...new Set((product.variants || []).map((row) => row.storage).filter(Boolean))]
+  if (fromVariants.length > 0) return sortStorages(fromVariants)
+  return storagesFromCapacitySpec(specValue(product, 'RAM / SSD'))
 }
 
 function laptopCpu(product: Product) {
@@ -132,6 +129,8 @@ function laptopGpu(product: Product) {
 }
 
 export function laptopTypes(product: Product) {
+  const typed = keysFromSpecLabels(specValue(product, LAPTOP_TYPE_SPEC), LAPTOP_TYPES)
+  if (typed.length > 0) return typed
   const name = product.name.toLowerCase()
   const gpu = specValue(product, 'GPU').toLowerCase()
   const cpu = `${specValue(product, 'CPU')} ${specValue(product, 'Chip')}`.toLowerCase()
@@ -158,13 +157,141 @@ export function laptopTypes(product: Product) {
 export function applyLaptopFilters(products: Product[], filters: LaptopFilterState) {
   return products.filter((product) => {
     if (filters.brands.length > 0 && !filters.brands.includes(productBrand(product))) return false
-    if (product.price < filters.priceMin || product.price > filters.priceMax) return false
+    const price = catalogDisplayPrice(product)
+    if (price < filters.priceMin || price > filters.priceMax) return false
     if (filters.types.length > 0 && !filters.types.some((item) => laptopTypes(product).includes(item))) return false
     if (filters.rams.length > 0 && !filters.rams.includes(laptopRam(product))) return false
-    if (filters.storages.length > 0 && !filters.storages.includes(laptopStorage(product))) return false
+    if (filters.storages.length > 0 && !laptopStorages(product).some((item) => filters.storages.includes(item))) return false
     if (filters.cpus.length > 0 && !filters.cpus.includes(laptopCpu(product))) return false
     if (filters.screens.length > 0 && !filters.screens.includes(laptopScreen(product))) return false
     if (filters.gpus.length > 0 && !filters.gpus.includes(laptopGpu(product))) return false
     return true
   })
+}
+
+export const LAPTOP_TYPE_SPEC = 'Loại sản phẩm'
+export const LAPTOP_RAM_SSD_SPEC = 'RAM / SSD'
+export const LAPTOP_CPU_SPEC = 'CPU'
+export const LAPTOP_SCREEN_SPEC = 'Màn hình'
+export const LAPTOP_GPU_SPEC = 'GPU'
+
+const LAPTOP_MANAGED_LABELS = [
+  LAPTOP_TYPE_SPEC,
+  LAPTOP_RAM_SSD_SPEC,
+  LAPTOP_CPU_SPEC,
+  LAPTOP_SCREEN_SPEC,
+  LAPTOP_GPU_SPEC,
+].map((label) => label.toLowerCase())
+
+type SpecLike = { label: string; value: string }
+
+type LaptopProductLike = {
+  category: string
+  name?: string
+  specs?: SpecLike[] | null
+}
+
+export type LaptopFormAttrs = {
+  types: string[]
+  ram: string
+  storage: string
+  cpu: string
+  screen: string
+  gpu: string
+}
+
+export const EMPTY_LAPTOP_FORM_ATTRS: LaptopFormAttrs = {
+  types: [],
+  ram: '',
+  storage: '',
+  cpu: '',
+  screen: '',
+  gpu: '',
+}
+
+function keysFromSpecLabels(raw: string, options: { key: string; label: string }[]) {
+  const values = raw
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+  if (!values.length) return [] as string[]
+  return options.filter((option) => values.includes(option.label.toLowerCase())).map((option) => option.key)
+}
+
+export function stripLaptopManagedSpecs(specs: SpecLike[]) {
+  return specs.filter((row) => !LAPTOP_MANAGED_LABELS.includes(row.label.trim().toLowerCase()))
+}
+
+export function readLaptopFormAttrs(product?: LaptopProductLike | null): LaptopFormAttrs {
+  if (!product || String(product.category) !== 'laptop') return { ...EMPTY_LAPTOP_FORM_ATTRS }
+  const ramSsd = specValue(product as Product, LAPTOP_RAM_SSD_SPEC)
+  const ramMatch = ramSsd.match(/^(\d+)\s*GB/i)
+  const storageMatch = ramSsd.match(/\/\s*(\d+)\s*(GB|TB)/i)
+  const cpuRaw = specValue(product as Product, LAPTOP_CPU_SPEC)
+  const cpu =
+    CPU_OPTIONS.find((item) => item.label.toLowerCase() === cpuRaw.toLowerCase())?.key ||
+    laptopCpu(product as Product)
+  const screenRaw = specValue(product as Product, LAPTOP_SCREEN_SPEC)
+  const screen =
+    SCREEN_OPTIONS.find((item) => screenRaw.toLowerCase().includes(item.toLowerCase())) ||
+    laptopScreen(product as Product)
+  const gpuRaw = specValue(product as Product, LAPTOP_GPU_SPEC)
+  const gpu =
+    GPU_OPTIONS.find((item) => item.label.toLowerCase() === gpuRaw.toLowerCase())?.key ||
+    laptopGpu(product as Product)
+  const asProduct = {
+    id: '',
+    slug: '',
+    name: product.name || '',
+    category: 'laptop' as const,
+    price: 0,
+    image: '',
+    shortDescription: '',
+    specs: product.specs || [],
+  }
+  const types = keysFromSpecLabels(specValue(asProduct, LAPTOP_TYPE_SPEC), LAPTOP_TYPES)
+  return {
+    types: types.length > 0 ? types : laptopTypes(asProduct),
+    ram: ramMatch ? `${ramMatch[1]} GB` : '',
+    storage: storageMatch ? `${storageMatch[1]} ${storageMatch[2].toUpperCase()}` : '',
+    cpu,
+    screen,
+    gpu,
+  }
+}
+
+export function upsertLaptopSpecs(specs: SpecLike[], attrs: LaptopFormAttrs) {
+  const cleaned = stripLaptopManagedSpecs(specs)
+  const next: SpecLike[] = []
+  const types = attrs.types
+    .map((key) => LAPTOP_TYPES.find((item) => item.key === key)?.label || '')
+    .filter(Boolean)
+    .join(', ')
+  if (types) next.push({ label: LAPTOP_TYPE_SPEC, value: types })
+  if (attrs.ram || attrs.storage) {
+    next.push({
+      label: LAPTOP_RAM_SSD_SPEC,
+      value: `${attrs.ram || '—'} / ${attrs.storage || '—'}`,
+    })
+  }
+  const cpu = CPU_OPTIONS.find((item) => item.key === attrs.cpu)?.label || ''
+  if (cpu) next.push({ label: LAPTOP_CPU_SPEC, value: cpu })
+  if (attrs.screen) next.push({ label: LAPTOP_SCREEN_SPEC, value: attrs.screen })
+  const gpu = GPU_OPTIONS.find((item) => item.key === attrs.gpu)?.label || ''
+  if (gpu) next.push({ label: LAPTOP_GPU_SPEC, value: gpu })
+  return [...next, ...cleaned]
+}
+
+export function laptopAdminLabel(product: LaptopProductLike) {
+  if (String(product.category) !== 'laptop') return ''
+  const attrs = readLaptopFormAttrs(product)
+  const type = attrs.types
+    .map((key) => LAPTOP_TYPES.find((item) => item.key === key)?.label || '')
+    .filter(Boolean)[0]
+  if (type && attrs.ram) return `${type} · ${attrs.ram}`
+  return type || (attrs.ram && attrs.storage ? `${attrs.ram}/${attrs.storage}` : '')
+}
+
+export function toggleLaptopAttr(list: string[], value: string) {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
 }

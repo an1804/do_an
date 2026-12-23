@@ -47,10 +47,29 @@ const AUTH_MESSAGE_MAP: Record<string, string> = {
   'Ma xac nhan da het luot thu. Hay gui lai ma': 'Mã xác nhận đã hết lượt thử. Hãy gửi lại mã.',
   'Vui long doi truoc khi gui lai ma': 'Vui lòng đợi trước khi gửi lại mã.',
   'Khong tim thay yeu cau dang ky. Hay dien lai form.': 'Không tìm thấy yêu cầu đăng ký. Hãy điền lại form.',
+  'Khong tim thay yeu cau dat lai mat khau. Hay nhap lai email.':
+    'Không tìm thấy yêu cầu đặt lại mật khẩu. Hãy nhập lại email.',
+  'Email khong ton tai trong he thong': 'Email không tồn tại trong hệ thống.',
+  'Dat lai mat khau thanh cong': 'Đặt lại mật khẩu thành công.',
+  'Mat khau moi khong duoc de trong': 'Mật khẩu mới không được để trống.',
   'Chua cau hinh email. Dat MAIL_USERNAME va MAIL_PASSWORD.':
     'Chưa cấu hình email. Đặt MAIL_USERNAME và MAIL_PASSWORD trên server.',
   'Khong gui duoc email xac nhan. Vui long thu lai.': 'Không gửi được email xác nhận. Vui lòng thử lại.',
   'So dien thoai nay dang cho xac nhan': 'Số điện thoại này đang chờ xác nhận.',
+  'Noi dung phan hoi khong duoc de trong': 'Nội dung phản hồi không được để trống.',
+  'Phan hoi toi da 2000 ky tu': 'Phản hồi tối đa 2000 ký tự.',
+  'Khong tim thay danh gia': 'Không tìm thấy đánh giá.',
+  'Khong co quyen phan hoi danh gia nay': 'Không có quyền phản hồi đánh giá này.',
+  'So luong ton kho khong hop le': 'Số lượng tồn kho không hợp lệ.',
+  'So luong ton kho khong doi': 'Số lượng tồn kho không đổi.',
+  'Bien the dang co yeu cau ton kho cho duyet': 'Biến thể đang có yêu cầu tồn kho chờ duyệt.',
+  'Khong tim thay yeu cau ton kho': 'Không tìm thấy yêu cầu tồn kho.',
+  'Yeu cau ton kho khong con cho duyet': 'Yêu cầu tồn kho không còn chờ duyệt.',
+  'Ton kho sau duyet khong hop le': 'Tồn kho sau duyệt không hợp lệ.',
+  'Nhan vien phai gui yeu cau ton kho de Admin duyet': 'Nhân viên phải gửi yêu cầu tồn kho để Admin duyệt.',
+  'Khong tim thay bien the': 'Không tìm thấy biến thể.',
+  'Khong the luu du lieu. Vui long thu lai.': 'Không thể lưu dữ liệu. Vui lòng thử lại.',
+  'Loi may chu. Vui long thu lai.': 'Lỗi máy chủ. Vui lòng thử lại.',
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
@@ -98,7 +117,7 @@ export function sellerAccountLabel(role?: string | null) {
 export function getPostLoginPath(role: UserRole) {
   if (role === 'ADMIN') return '/admin/dashboard'
   if (role === 'SELLER') return '/seller/dashboard'
-  return '/'
+  return '/customer/dashboard'
 }
 
 export function getAccountPath(role: UserRole) {
@@ -130,6 +149,18 @@ export const loginSession = async (email: string, password: string) => {
   const response = await api.post<AuthApiUser>('/api/auth/login', { email, password })
   rememberAuthSession()
   return normalizeAuthUser(response.data)
+}
+
+export const requestPasswordResetOtp = async (email: string) => {
+  await api.post('/api/auth/forgot-password', { email })
+}
+
+export const resendPasswordResetOtp = async (email: string) => {
+  await api.post('/api/auth/forgot-password/resend', { email })
+}
+
+export const resetPasswordWithOtp = async (email: string, code: string, newPassword: string) => {
+  await api.post('/api/auth/forgot-password/reset', { email, code, newPassword })
 }
 
 export const getSessionRole = async () => {

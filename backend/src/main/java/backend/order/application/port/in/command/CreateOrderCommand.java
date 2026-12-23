@@ -13,6 +13,8 @@ public record CreateOrderCommand(
         String address,
         String voucherCode,
         boolean usePoints,
-        List<CreateOrderItemCommand> items
+        List<CreateOrderItemCommand> items,
+        String buyerEmail,
+        String buyerRole
 ) {
 }

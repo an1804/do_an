@@ -2,7 +2,7 @@ package backend.order.adapter.in.web;
 
 import backend.order.adapter.in.web.dto.OrderResponse;
 import backend.order.adapter.in.web.dto.UpdateOrderStatusRequest;
-import backend.order.application.port.in.ListSellerOrdersUseCase;
+import backend.order.application.port.in.query.ListSellerOrdersUseCase;
 import backend.order.application.port.in.UpdateSellerOrderStatusUseCase;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -35,9 +35,11 @@ public class SellerOrderController {
     public List<OrderResponse> list(
             Authentication authentication,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String deliveryType
+            @RequestParam(required = false) String deliveryType,
+            @RequestParam(required = false) String mine,
+            @RequestParam(required = false) String category
     ) {
-        return listSellerOrdersUseCase.list(authentication.getName(), status, deliveryType).stream()
+        return listSellerOrdersUseCase.list(authentication.getName(), status, deliveryType, mine, category).stream()
                 .map(OrderWebMapper::toResponse)
                 .toList();
     }

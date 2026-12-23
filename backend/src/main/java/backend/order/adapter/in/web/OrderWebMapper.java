@@ -16,7 +16,7 @@ final class OrderWebMapper {
     private OrderWebMapper() {
     }
 
-    static CreateOrderCommand toCommand(CreateOrderRequest request) {
+    static CreateOrderCommand toCommand(CreateOrderRequest request, String buyerEmail, String buyerRole) {
         List<CreateOrderItemCommand> items = request.getItems().stream()
                 .map(OrderWebMapper::toItemCommand)
                 .toList();
@@ -31,7 +31,9 @@ final class OrderWebMapper {
                 request.getAddress(),
                 request.getVoucherCode(),
                 request.isUsePoints(),
-                items
+                items,
+                buyerEmail,
+                buyerRole
         );
     }
 
@@ -55,6 +57,7 @@ final class OrderWebMapper {
                 .status(order.status().name())
                 .deliveryType(order.deliveryType().name())
                 .paymentMethod(order.paymentMethod().name())
+                .salesChannel(order.salesChannel() == null ? "ONLINE" : order.salesChannel().name())
                 .customerTitle(order.customerTitle())
                 .customerName(order.customerName())
                 .customerPhone(order.customerPhone())
@@ -67,6 +70,9 @@ final class OrderWebMapper {
                 .pointsDiscount(order.pointsDiscount())
                 .total(order.total())
                 .createdAt(order.createdAt())
+                .paidAt(order.paidAt())
+                .paid(order.isPaid())
+                .soldByEmail(order.soldByEmail())
                 .items(items)
                 .build();
     }

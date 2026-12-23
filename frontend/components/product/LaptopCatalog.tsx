@@ -14,7 +14,7 @@ import {
 } from '@/lib/laptop-filters'
 import { sortProducts, type Product } from '@/lib/products'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 60
 
 function filtersFromQuery(brand: string, type: string): LaptopFilterState {
   if (brand) return { ...EMPTY_LAPTOP_FILTERS, brands: [brand] }

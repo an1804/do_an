@@ -43,6 +43,7 @@ public class SellerPosController {
                 request.getCustomerName(),
                 request.getCustomerPhone(),
                 request.getStoreName(),
+                request.getVoucherCode(),
                 items
         )));
     }

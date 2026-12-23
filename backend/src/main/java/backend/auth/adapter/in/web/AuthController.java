@@ -1,10 +1,12 @@
 package backend.auth.adapter.in.web;
 
 import backend.auth.adapter.in.web.dto.AuthResponse;
+import backend.auth.adapter.in.web.dto.ForgotPasswordRequest;
 import backend.auth.adapter.in.web.dto.LoginRequest;
 import backend.auth.adapter.in.web.dto.RegisterOtpResponse;
 import backend.auth.adapter.in.web.dto.RegisterRequest;
 import backend.auth.adapter.in.web.dto.ResendRegisterRequest;
+import backend.auth.adapter.in.web.dto.ResetPasswordRequest;
 import backend.auth.adapter.in.web.dto.VerifyRegisterRequest;
 import backend.auth.application.model.RegisterOtpResult;
 import backend.auth.application.model.SessionResult;
@@ -12,13 +14,17 @@ import backend.auth.application.port.in.GetSessionUseCase;
 import backend.auth.application.port.in.LoginUseCase;
 import backend.auth.application.port.in.LogoutUseCase;
 import backend.auth.application.port.in.RefreshSessionUseCase;
+import backend.auth.application.port.in.RequestPasswordResetOtpUseCase;
 import backend.auth.application.port.in.RequestRegisterOtpUseCase;
+import backend.auth.application.port.in.ResendPasswordResetOtpUseCase;
 import backend.auth.application.port.in.ResendRegisterOtpUseCase;
+import backend.auth.application.port.in.ResetPasswordUseCase;
 import backend.auth.application.port.in.VerifyRegisterOtpUseCase;
 import backend.auth.application.port.in.command.LoginCommand;
 import backend.auth.application.port.in.command.LogoutCommand;
 import backend.auth.application.port.in.command.RefreshSessionCommand;
 import backend.auth.application.port.in.command.RegisterCustomerCommand;
+import backend.auth.application.port.in.command.ResetPasswordCommand;
 import backend.auth.application.port.in.command.VerifyRegisterOtpCommand;
 import backend.security.AuthCookieService;
 import jakarta.validation.Valid;
@@ -43,6 +49,9 @@ public class AuthController {
     private final RequestRegisterOtpUseCase requestRegisterOtpUseCase;
     private final VerifyRegisterOtpUseCase verifyRegisterOtpUseCase;
     private final ResendRegisterOtpUseCase resendRegisterOtpUseCase;
+    private final RequestPasswordResetOtpUseCase requestPasswordResetOtpUseCase;
+    private final ResendPasswordResetOtpUseCase resendPasswordResetOtpUseCase;
+    private final ResetPasswordUseCase resetPasswordUseCase;
     private final LoginUseCase loginUseCase;
     private final RefreshSessionUseCase refreshSessionUseCase;
     private final LogoutUseCase logoutUseCase;
@@ -53,6 +62,9 @@ public class AuthController {
             RequestRegisterOtpUseCase requestRegisterOtpUseCase,
             VerifyRegisterOtpUseCase verifyRegisterOtpUseCase,
             ResendRegisterOtpUseCase resendRegisterOtpUseCase,
+            RequestPasswordResetOtpUseCase requestPasswordResetOtpUseCase,
+            ResendPasswordResetOtpUseCase resendPasswordResetOtpUseCase,
+            ResetPasswordUseCase resetPasswordUseCase,
             LoginUseCase loginUseCase,
             RefreshSessionUseCase refreshSessionUseCase,
             LogoutUseCase logoutUseCase,
@@ -62,6 +74,9 @@ public class AuthController {
         this.requestRegisterOtpUseCase = requestRegisterOtpUseCase;
         this.verifyRegisterOtpUseCase = verifyRegisterOtpUseCase;
         this.resendRegisterOtpUseCase = resendRegisterOtpUseCase;
+        this.requestPasswordResetOtpUseCase = requestPasswordResetOtpUseCase;
+        this.resendPasswordResetOtpUseCase = resendPasswordResetOtpUseCase;
+        this.resetPasswordUseCase = resetPasswordUseCase;
         this.loginUseCase = loginUseCase;
         this.refreshSessionUseCase = refreshSessionUseCase;
         this.logoutUseCase = logoutUseCase;
@@ -95,6 +110,26 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, authCookieService.accessCookie(response.getAccessToken()).toString())
                 .header(HttpHeaders.SET_COOKIE, authCookieService.refreshCookie(response.getRefreshToken()).toString())
                 .body(response);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<RegisterOtpResponse> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
+        return ResponseEntity.ok(toOtpResponse(requestPasswordResetOtpUseCase.requestPasswordResetOtp(request.getEmail())));
+    }
+
+    @PostMapping("/forgot-password/resend")
+    public ResponseEntity<RegisterOtpResponse> resendForgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
+        return ResponseEntity.ok(toOtpResponse(resendPasswordResetOtpUseCase.resendPasswordResetOtp(request.getEmail())));
+    }
+
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
+        resetPasswordUseCase.resetPassword(new ResetPasswordCommand(
+                request.getEmail(),
+                request.getCode(),
+                request.getNewPassword()
+        ));
+        return ResponseEntity.ok(Map.of("message", "Dat lai mat khau thanh cong"));
     }
 
     @PostMapping("/login")

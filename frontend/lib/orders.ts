@@ -28,6 +28,8 @@ export type OrderResponse = {
   status: string
   deliveryType: string
   paymentMethod: PaymentMethod | string
+  /** ONLINE = web checkout; POS = counter sale. Independent of soldByEmail. */
+  salesChannel?: 'ONLINE' | 'POS' | string
   customerTitle: string
   customerName: string
   customerPhone: string
@@ -40,6 +42,9 @@ export type OrderResponse = {
   pointsDiscount: number
   total: number
   createdAt: string
+  paidAt?: string | null
+  paid?: boolean
+  soldByEmail?: string | null
   items: {
     productId: string
     productSlug: string
@@ -59,13 +64,41 @@ export async function createOrder(payload: CreateOrderPayload): Promise<OrderRes
   return data
 }
 
+const ORDER_PHONE_KEY = 'techstore-order-phone'
+
+export function rememberOrderPhone(code: string, phone: string) {
+  if (typeof window === 'undefined') return
+  const normalizedCode = code.trim().toUpperCase()
+  const digits = phone.replace(/\D/g, '')
+  if (!normalizedCode || !digits) return
+  window.localStorage.setItem(`${ORDER_PHONE_KEY}:${normalizedCode}`, digits)
+}
+
+export function readRememberedOrderPhone(code: string) {
+  if (typeof window === 'undefined') return ''
+  return window.localStorage.getItem(`${ORDER_PHONE_KEY}:${code.trim().toUpperCase()}`) || ''
+}
+
 export async function fetchOrderByCode(code: string): Promise<OrderResponse | null> {
   try {
-    const { data } = await api.get<OrderResponse>(`/api/orders/${encodeURIComponent(code)}`)
+    const phone = readRememberedOrderPhone(code)
+    const { data } = await api.get<OrderResponse>(`/api/orders/${encodeURIComponent(code)}`, {
+      params: phone ? { phone } : undefined,
+    })
+    if (data.customerPhone) rememberOrderPhone(data.code || code, data.customerPhone)
     return data
   } catch {
     return null
   }
+}
+
+/** True only for counter POS sales — not online store-pickup with staff KPI. */
+export function isPosOrder(order: Pick<OrderResponse, 'salesChannel' | 'soldByEmail'>) {
+  if (order.salesChannel) {
+    return String(order.salesChannel).toUpperCase() === 'POS'
+  }
+  // Legacy responses without salesChannel
+  return Boolean(order.soldByEmail?.trim())
 }
 
 export function orderErrorMessage(error: unknown) {
@@ -84,7 +117,18 @@ export function orderErrorMessage(error: unknown) {
         .replace(/San pham/g, 'Sản phẩm')
         .replace(/Dia chi/g, 'Địa chỉ')
         .replace(/Hinh thuc thanh toan/g, 'Hình thức thanh toán')
+        .replace(/Bien the khong ton tai hoac da ngung ban/g, 'Biến thể không tồn tại hoặc đã ngừng bán')
+        .replace(/Khong du ton kho cho san pham/g, 'Không đủ tồn kho cho sản phẩm')
+        .replace(/Don QR chua thanh toan, khong the chuyen trang thai/g, 'Đơn QR chưa thanh toán, không thể chuyển trạng thái')
         .replace(/Giao tan noi chi nhan thanh toan QR chuyen khoan/g, 'Giao tận nơi chỉ nhận thanh toán QR chuyển khoản')
+        .replace(/Can dang nhap tai khoan de dung diem tich luy/g, 'Cần đăng nhập tài khoản để dùng điểm tích lũy')
+        .replace(/Chi duoc dung diem cua so dien thoai tai khoan/g, 'Chỉ được dùng điểm của số điện thoại tài khoản')
+        .replace(/Flash sale da het so luong/g, 'Flash sale đã hết số lượng')
+        .replace(/Don QR da thanh toan, khong the huy khi chua co hoan tien/g, 'Đơn QR đã thanh toán, không thể hủy khi chưa có hoàn tiền')
+        .replace(
+          /Ban con don ([A-Z0-9]+) chua thanh toan QR\. Vui long thanh toan hoac cho het han truoc khi dat don moi\./g,
+          'Bạn còn đơn $1 chưa thanh toán QR. Vui lòng thanh toán hoặc chờ hết hạn trước khi đặt đơn mới.',
+        )
     }
   }
   return 'Không thể đặt hàng. Vui lòng thử lại.'

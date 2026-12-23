@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useRef, useEffect, type PointerEvent, type ReactNode } from 'react'
 import {
+  BATTERY_OPTIONS,
   CHARGING_OPTIONS,
   PHONE_BRANDS,
   PHONE_TYPES,
@@ -14,6 +15,7 @@ import {
   RESOLUTION_OPTIONS,
   STORAGE_OPTIONS,
   formatFilterPrice,
+  seriesForBrand,
   toggleFilterValue,
   type PhoneFilterState,
 } from '@/lib/phone-filters'
@@ -189,7 +191,14 @@ export default function PhoneFilterModal({
                     key={item.slug}
                     type="button"
                     aria-label={item.label}
-                    onClick={() => onChange({ ...draft, brands: toggleFilterValue(draft.brands, item.slug) })}
+                    onClick={() => {
+                      const brands = toggleFilterValue(draft.brands, item.slug)
+                      const series =
+                        brands.length === 1 && seriesForBrand(brands[0]).some((row) => row.slug === draft.series)
+                          ? draft.series
+                          : ''
+                      onChange({ ...draft, brands, series })
+                    }}
                     className={`flex h-12 w-[120px] cursor-pointer items-center justify-center rounded-xl bg-slot-track px-2 ${
                       active ? 'ring-2 ring-buy-link' : ''
                     }`}
@@ -291,6 +300,19 @@ export default function PhoneFilterModal({
                   label={item}
                   active={draft.storages.includes(item)}
                   onClick={() => onChange({ ...draft, storages: toggleFilterValue(draft.storages, item) })}
+                />
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Dung lượng pin">
+            <div className="flex flex-wrap gap-2">
+              {BATTERY_OPTIONS.map((item) => (
+                <FilterChip
+                  key={item.key}
+                  label={item.label}
+                  active={draft.batteries.includes(item.key)}
+                  onClick={() => onChange({ ...draft, batteries: toggleFilterValue(draft.batteries, item.key) })}
                 />
               ))}
             </div>

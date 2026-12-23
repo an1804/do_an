@@ -27,7 +27,7 @@ public class CatalogSeeder implements CommandLineRunner {
             new String[]{"smartwatch", "Smartwatch"},
             new String[]{"tablet", "Tablet"},
             new String[]{"monitor", "Màn hình"},
-            new String[]{"tv", "TV"}
+            new String[]{"tv", "TV (ngừng kinh doanh)"}
     );
 
     private final CatalogPort catalogPort;

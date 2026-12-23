@@ -17,6 +17,7 @@ backend/src/main/resources/application.properties
 
 # Backend
 backend/target/
+backend/uploads/
 *.class
 .mvn/wrapper/maven-wrapper.jar
 

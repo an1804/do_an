@@ -1,0 +1,1576 @@
+{
+  "iphone-16-pro-256gb": [
+    {
+      "label": "Hệ điều hành",
+      "value": "iOS 18"
+    },
+    {
+      "label": "Camera sau",
+      "value": "48MP Fusion + 48MP siêu rộng + 12MP tele 5x"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "3582 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "Xem video tới 27 giờ"
+    },
+    {
+      "label": "Sạc",
+      "value": "USB-C, MagSafe, Qi2"
+    },
+    {
+      "label": "SIM",
+      "value": "nano-SIM + eSIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP68"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "149.6 x 71.5 x 8.25 mm, 199 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "iPhone"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "iPhone (iOS)"
+    }
+  ],
+  "iphone-16-128gb": [
+    {
+      "label": "Hệ điều hành",
+      "value": "iOS 18"
+    },
+    {
+      "label": "Camera sau",
+      "value": "48MP Fusion + 12MP siêu rộng"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "3561 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "Xem video tới 22 giờ"
+    },
+    {
+      "label": "Sạc",
+      "value": "USB-C, MagSafe, Qi"
+    },
+    {
+      "label": "SIM",
+      "value": "nano-SIM + eSIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP68"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "147.6 x 71.6 x 7.80 mm, 170 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "iPhone"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "iPhone (iOS)"
+    }
+  ],
+  "samsung-galaxy-s25-ultra": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android 15, One UI 7"
+    },
+    {
+      "label": "Camera sau",
+      "value": "200MP + 50MP siêu rộng + 50MP tele 5x + 10MP tele 3x"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "5000 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "5000mAh"
+    },
+    {
+      "label": "Sạc",
+      "value": "45W, sạc không dây"
+    },
+    {
+      "label": "SIM",
+      "value": "2 nano-SIM + eSIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP68"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "162.8 x 77.6 x 8.2 mm, 218 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "xiaomi-15": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Xiaomi HyperOS"
+    },
+    {
+      "label": "Camera sau",
+      "value": "50MP Leica + 50MP siêu rộng + 50MP tele"
+    },
+    {
+      "label": "Camera trước",
+      "value": "32MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "5240 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "5240mAh"
+    },
+    {
+      "label": "SIM",
+      "value": "2 nano-SIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP68"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "152.3 x 71.2 x 8.08 mm, 191 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Xiaomi"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "oppo-reno13-256gb": [
+    {
+      "label": "Hệ điều hành",
+      "value": "ColorOS 15"
+    },
+    {
+      "label": "Camera sau",
+      "value": "50MP + 8MP siêu rộng"
+    },
+    {
+      "label": "Camera trước",
+      "value": "50MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "5600 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "5600mAh"
+    },
+    {
+      "label": "SIM",
+      "value": "2 nano-SIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP69"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "157.9 x 74.7 x 7.55 mm, 181 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "OPPO"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "samsung-galaxy-a56": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android 15, One UI 7"
+    },
+    {
+      "label": "Camera sau",
+      "value": "50MP + 12MP siêu rộng + 5MP macro"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "5000 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "5000mAh"
+    },
+    {
+      "label": "Sạc",
+      "value": "45W"
+    },
+    {
+      "label": "SIM",
+      "value": "2 nano-SIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP67"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "162.2 x 77.5 x 7.4 mm, 198 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "vivo-v40-256gb": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Funtouch OS 14"
+    },
+    {
+      "label": "Camera sau",
+      "value": "50MP ZEISS + 50MP siêu rộng"
+    },
+    {
+      "label": "Camera trước",
+      "value": "50MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "5500 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "5500mAh"
+    },
+    {
+      "label": "Sạc",
+      "value": "80W"
+    },
+    {
+      "label": "SIM",
+      "value": "2 nano-SIM, 5G"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C"
+    },
+    {
+      "label": "Kháng nước, bụi",
+      "value": "IP68"
+    },
+    {
+      "label": "Kích thước, khối lượng",
+      "value": "164.2 x 74.9 x 7.58 mm, 190 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "vivo"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "macbook-air-m3-13": [
+    {
+      "label": "Hệ điều hành",
+      "value": "macOS"
+    },
+    {
+      "label": "CPU",
+      "value": "Apple M3"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "2x Thunderbolt / USB 4, MagSafe 3, jack 3.5mm"
+    },
+    {
+      "label": "Pin",
+      "value": "Xem video tới 18 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "1080p FaceTime HD"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "MacBook"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "MacBook, Laptop AI"
+    }
+  ],
+  "macbook-pro-m4-14": [
+    {
+      "label": "Hệ điều hành",
+      "value": "macOS"
+    },
+    {
+      "label": "CPU",
+      "value": "Apple M4"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "3x Thunderbolt 4, HDMI, SDXC, MagSafe 3"
+    },
+    {
+      "label": "Pin",
+      "value": "Xem video tới 24 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "12MP Center Stage"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.55 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "MacBook"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "MacBook, Laptop AI"
+    }
+  ],
+  "asus-vivobook-15": [
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI, jack 3.5mm"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 6-8 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.7 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "ASUS"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop văn phòng"
+    }
+  ],
+  "dell-xps-14": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "Thunderbolt 4, USB-C, jack 3.5mm"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 10-13 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Dell"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop AI"
+    }
+  ],
+  "hp-pavilion-16-ultra5": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 8-10 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.77 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "HP"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop AI"
+    }
+  ],
+  "lenovo-ideapad-slim-5": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 8-10 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.46 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Lenovo"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop văn phòng"
+    }
+  ],
+  "acer-aspire-5": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 7-9 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.7 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Acer"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop văn phòng"
+    }
+  ],
+  "msi-thin-15-rtx4050": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 5-7 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.86 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "MSI"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop Gaming"
+    }
+  ],
+  "gigabyte-g6-rtx4060": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI, mini DisplayPort"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 5-7 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "2.3 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Gigabyte"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop Gaming"
+    }
+  ],
+  "asus-rog-strix-g16": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI, LAN"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 5-7 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "2.5 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "ASUS"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop Gaming"
+    }
+  ],
+  "hp-victus-16-rtx4060": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI, LAN"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 5-7 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "2.4 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "HP"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop Gaming"
+    }
+  ],
+  "lenovo-legion-5-rtx4060": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI, LAN"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 5-7 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "2.4 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Lenovo"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop Gaming"
+    }
+  ],
+  "dell-inspiron-15-i5": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "USB-C, USB-A, HDMI"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 6-8 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.65 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Dell"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop văn phòng"
+    }
+  ],
+  "asus-zenbook-14-oled": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Windows 11"
+    },
+    {
+      "label": "Cổng kết nối",
+      "value": "Thunderbolt 4, USB-A, HDMI"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 10-14 giờ"
+    },
+    {
+      "label": "Webcam",
+      "value": "Full HD"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "1.2 kg"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "ASUS"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Laptop AI"
+    }
+  ],
+  "ipad-air-m2-11": [
+    {
+      "label": "Hệ điều hành",
+      "value": "iPadOS 18"
+    },
+    {
+      "label": "Camera sau",
+      "value": "12MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "7606 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 10 giờ"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "462 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "iPad"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "iPad"
+    }
+  ],
+  "ipad-pro-m4-11": [
+    {
+      "label": "Hệ điều hành",
+      "value": "iPadOS 18"
+    },
+    {
+      "label": "Camera sau",
+      "value": "12MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "8160 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 10 giờ"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "444 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "iPad"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "iPad"
+    }
+  ],
+  "ipad-11-a16-128gb": [
+    {
+      "label": "Hệ điều hành",
+      "value": "iPadOS 18"
+    },
+    {
+      "label": "Camera sau",
+      "value": "12MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "7606 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "Khoảng 10 giờ"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "477 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "iPad"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "iPad"
+    }
+  ],
+  "samsung-galaxy-tab-s10-ultra": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android 14, One UI"
+    },
+    {
+      "label": "Camera sau",
+      "value": "13MP + 8MP siêu rộng"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "11200 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "11200mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "718 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "samsung-galaxy-tab-a9-plus": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android"
+    },
+    {
+      "label": "Camera sau",
+      "value": "8MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "5MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "7040 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "7040mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "480 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Máy tính bảng học tập"
+    }
+  ],
+  "samsung-galaxy-tab-s10-fe": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android"
+    },
+    {
+      "label": "Camera sau",
+      "value": "13MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "12MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "8000 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "8000mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "497 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "xiaomi-pad-7": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Xiaomi HyperOS"
+    },
+    {
+      "label": "Camera sau",
+      "value": "13MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "8MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "8850 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "8850mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "500 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Xiaomi"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "xiaomi-redmi-pad-pro": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Xiaomi HyperOS"
+    },
+    {
+      "label": "Camera sau",
+      "value": "8MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "8MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "10000 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "10000mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "571 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Xiaomi"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "oppo-pad-3": [
+    {
+      "label": "Hệ điều hành",
+      "value": "ColorOS"
+    },
+    {
+      "label": "Camera sau",
+      "value": "8MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "8MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "9510 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "9510mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "536 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "OPPO"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "motorola-tab-g70": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android"
+    },
+    {
+      "label": "Camera sau",
+      "value": "8MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "8MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "7700 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "7700mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "529 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Motorola"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "lenovo-tab-p12": [
+    {
+      "label": "Hệ điều hành",
+      "value": "Android"
+    },
+    {
+      "label": "Camera sau",
+      "value": "8MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "13MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "10200 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "10200mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "615 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Lenovo"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "honor-pad-9": [
+    {
+      "label": "Hệ điều hành",
+      "value": "MagicOS"
+    },
+    {
+      "label": "Camera sau",
+      "value": "13MP"
+    },
+    {
+      "label": "Camera trước",
+      "value": "8MP"
+    },
+    {
+      "label": "Dung lượng pin",
+      "value": "8300 mAh"
+    },
+    {
+      "label": "Pin",
+      "value": "8300mAh"
+    },
+    {
+      "label": "Khối lượng",
+      "value": "555 g"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "HONOR"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Android"
+    }
+  ],
+  "apple-watch-series-10": [
+    {
+      "label": "Hệ điều hành",
+      "value": "watchOS 11"
+    },
+    {
+      "label": "Chip",
+      "value": "S10"
+    },
+    {
+      "label": "Cảm biến",
+      "value": "Nhịp tim, SpO2, nhiệt độ, điện tâm đồ"
+    },
+    {
+      "label": "Tương thích",
+      "value": "iPhone"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Apple"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Đồng hồ đa tiện ích"
+    },
+    {
+      "label": "Kích thước mặt",
+      "value": "Trên 45 mm"
+    },
+    {
+      "label": "Hình dáng mặt",
+      "value": "Vuông"
+    },
+    {
+      "label": "Thời lượng pin",
+      "value": "Dưới 2 ngày"
+    },
+    {
+      "label": "Môn thể thao",
+      "value": "Chạy bộ, Bơi lội, Đạp xe, Yoga"
+    },
+    {
+      "label": "Tiện ích",
+      "value": "Màn hình luôn hiển thị, Màn hình AMOLED/OLED (màu đen sâu, tiết kiệm pin), GPS độc lập, Phát hiện té ngã, Nghe nhạc, Kết nối bluetooth với tai nghe, Nghe gọi ngay trên đồng hồ"
+    },
+    {
+      "label": "Theo dõi sức khoẻ",
+      "value": "Đo nồng độ oxy trong máu (SpO2), Theo dõi giấc ngủ, Đo nhịp tim, Đếm số bước chân, Điện tâm đồ (ECG)"
+    }
+  ],
+  "samsung-odyssey-g5-27": [
+    {
+      "label": "Độ phân giải",
+      "value": "2K, 2560x1440"
+    },
+    {
+      "label": "Thời gian phản hồi",
+      "value": "1ms"
+    },
+    {
+      "label": "Độ sáng",
+      "value": "300 nits"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Gaming"
+    }
+  ],
+  "msi-mag-275f": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Thời gian phản hồi",
+      "value": "0.5ms"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "MSI"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Gaming"
+    }
+  ],
+  "asus-tuf-vg279q3a": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Thời gian phản hồi",
+      "value": "1ms"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "ASUS"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Gaming"
+    }
+  ],
+  "dell-s2725hs": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "100 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Dell"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Văn phòng"
+    }
+  ],
+  "xiaomi-a27i": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "100 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Xiaomi"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Văn phòng"
+    }
+  ],
+  "dell-p2425h": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "100 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Dell"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Văn phòng"
+    }
+  ],
+  "msi-modern-md271p": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "75 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "MSI"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Văn phòng"
+    }
+  ],
+  "asus-proart-pa279crv": [
+    {
+      "label": "Độ phân giải",
+      "value": "4K, 3840x2160"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "60 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "ASUS"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Đồ họa"
+    }
+  ],
+  "samsung-viewfinity-s8": [
+    {
+      "label": "Độ phân giải",
+      "value": "4K, 3840x2160"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "60 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Đồ họa"
+    }
+  ],
+  "xiaomi-g-pro-27i": [
+    {
+      "label": "Độ phân giải",
+      "value": "2K, 2560x1440"
+    },
+    {
+      "label": "Thời gian phản hồi",
+      "value": "1ms"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Xiaomi"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Gaming"
+    }
+  ],
+  "asus-va27ehf": [
+    {
+      "label": "Độ phân giải",
+      "value": "Full HD, 1920x1080"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "100 Hz"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "ASUS"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Văn phòng"
+    }
+  ],
+  "msi-mag-323upf": [
+    {
+      "label": "Độ phân giải",
+      "value": "4K, 3840x2160"
+    },
+    {
+      "label": "Thời gian phản hồi",
+      "value": "1ms"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "MSI"
+    },
+    {
+      "label": "Loại sản phẩm",
+      "value": "Gaming, Đồ họa"
+    }
+  ],
+  "samsung-crystal-uhd-55": [
+    {
+      "label": "Tấm nền",
+      "value": "LED"
+    },
+    {
+      "label": "Tần số quét",
+      "value": "60 Hz"
+    },
+    {
+      "label": "Âm thanh",
+      "value": "20W"
+    },
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    }
+  ],
+  "airpods-pro-2": [
+    {
+      "label": "Nhóm phụ kiện",
+      "value": "Điện thoại"
+    },
+    {
+      "label": "Kiểu",
+      "value": "In-ear không dây"
+    },
+    {
+      "label": "Cổng",
+      "value": "USB-C"
+    },
+    {
+      "label": "Chuẩn kháng",
+      "value": "IP54"
+    }
+  ],
+  "sony-wh-1000xm5": [
+    {
+      "label": "Nhóm phụ kiện",
+      "value": "Laptop"
+    },
+    {
+      "label": "Kết nối",
+      "value": "Bluetooth 5.2"
+    },
+    {
+      "label": "Tương thích",
+      "value": "Android, iOS, Windows, macOS"
+    },
+    {
+      "label": "Chuẩn kháng",
+      "value": "Không"
+    }
+  ],
+  "galaxy-buds3-pro": [
+    {
+      "label": "Kiểu",
+      "value": "In-ear không dây"
+    },
+    {
+      "label": "Cổng",
+      "value": "USB-C"
+    },
+    {
+      "label": "Tương thích",
+      "value": "Android, Galaxy"
+    }
+  ],
+  "cu-sac-45w": [
+    {
+      "label": "Thương hiệu",
+      "value": "Anker"
+    }
+  ],
+  "day-sac-usb-c-1m": [
+    {
+      "label": "Thương hiệu",
+      "value": "Ugreen"
+    }
+  ],
+  "sac-du-phong-20000mah": [
+    {
+      "label": "Thương hiệu",
+      "value": "Anker"
+    }
+  ],
+  "tui-dung-laptop-15": [
+    {
+      "label": "Thương hiệu",
+      "value": "Baseus"
+    }
+  ],
+  "op-lung-galaxy-s25-ultra": [
+    {
+      "label": "Thương hiệu",
+      "value": "Samsung"
+    },
+    {
+      "label": "Bảo vệ",
+      "value": "Gờ camera, cạnh viền"
+    }
+  ],
+  "iphone-15": [
+    {
+      "label": "Dung lượng pin",
+      "value": "3349 mAh"
+    }
+  ],
+  "iphone-16": [
+    {
+      "label": "Dung lượng pin",
+      "value": "3561 mAh"
+    }
+  ],
+  "iphone-16-pro": [
+    {
+      "label": "Dung lượng pin",
+      "value": "3582 mAh"
+    }
+  ],
+  "iphone-17-pro-max": [
+    {
+      "label": "Dung lượng pin",
+      "value": "4823 mAh"
+    }
+  ],
+  "iphone-18-pro-max": [
+    {
+      "label": "Dung lượng pin",
+      "value": "5400 mAh"
+    }
+  ],
+  "iphone-duo": [
+    {
+      "label": "Dung lượng pin",
+      "value": "5200 mAh"
+    }
+  ]
+}

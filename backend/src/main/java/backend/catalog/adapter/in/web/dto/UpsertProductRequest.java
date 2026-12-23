@@ -37,4 +37,7 @@ public class UpsertProductRequest {
 
     @Valid
     private List<ProductSpecRequest> specs = new ArrayList<>();
+
+    @Valid
+    private List<ProductVariantRequest> variants = new ArrayList<>();
 }

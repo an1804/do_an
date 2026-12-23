@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import AuthPromptModal from '@/components/auth/AuthPromptModal'
 import { hasStoredAuthSession } from '@/lib/api'
 import { logoutSession, restoreSession, type AuthUser } from '@/lib/auth'
+import { setRecentlyViewedViewer } from '@/lib/recently-viewed'
 
 interface AuthContextType {
   user: AuthUser | null
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshCurrentSession = useCallback(async () => {
     if (!hasStoredAuthSession()) {
       setUser(null)
+      setRecentlyViewedViewer(null)
       setIsLoading(false)
       return
     }
@@ -48,8 +50,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }),
       ])
       setUser(sessionUser)
+      setRecentlyViewedViewer(sessionUser)
     } catch {
       setUser(null)
+      setRecentlyViewedViewer(null)
     } finally {
       setIsLoading(false)
     }
@@ -61,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = (sessionUser: AuthUser) => {
     setUser(sessionUser)
+    setRecentlyViewedViewer(sessionUser)
     setIsLoading(false)
     setAuthPromptOpen(false)
   }
@@ -72,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await logoutSession()
     } finally {
       setUser(null)
+      setRecentlyViewedViewer(null)
       setIsLoading(false)
       if (typeof window !== 'undefined') {
         window.location.assign(getSameOriginRedirectUrl(redirectTo || '/'))

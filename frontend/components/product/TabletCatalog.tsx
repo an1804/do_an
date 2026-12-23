@@ -13,7 +13,7 @@ import {
 } from '@/lib/tablet-filters'
 import { sortProducts, type Product } from '@/lib/products'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 60
 
 function filtersFromBrand(brand: string): TabletFilterState {
   if (!brand) return EMPTY_TABLET_FILTERS
@@ -22,7 +22,12 @@ function filtersFromBrand(brand: string): TabletFilterState {
 
 function hasActiveFilters(filters: TabletFilterState) {
   return (
-    filters.types.length + filters.rams.length + filters.screens.length + filters.storages.length + filters.networks.length >
+    filters.types.length +
+      filters.rams.length +
+      filters.screens.length +
+      filters.storages.length +
+      filters.networks.length +
+      (filters.batteries?.length || 0) >
       0 ||
     filters.priceKey !== '' ||
     filters.priceMin !== EMPTY_TABLET_FILTERS.priceMin ||

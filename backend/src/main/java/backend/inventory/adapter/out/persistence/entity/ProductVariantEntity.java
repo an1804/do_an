@@ -47,4 +47,13 @@ public class ProductVariantEntity {
 
     @Column(name = "unit_price", nullable = false)
     private long unitPrice;
+
+    @Column(name = "original_price")
+    private Long originalPrice;
+
+    @Column(length = 512)
+    private String image;
+
+    @Column(nullable = false, columnDefinition = "boolean not null default true")
+    private boolean active = true;
 }

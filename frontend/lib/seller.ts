@@ -24,6 +24,15 @@ export type UpsertSellerProductInput = {
   image: string
   shortDescription: string
   specs: { label: string; value: string }[]
+  variants?: {
+    storage: string
+    color: string
+    colorName: string
+    stock?: number
+    unitPrice: number
+    originalPrice?: number | null
+    image?: string | null
+  }[]
 }
 
 export async function listSellerProducts() {
@@ -31,32 +40,58 @@ export async function listSellerProducts() {
   return data
 }
 
-export async function createSellerProduct(payload: UpsertSellerProductInput) {
-  const { data } = await api.post<SellerProduct>('/api/seller/products', payload)
-  return data
-}
-
-export async function updateSellerProduct(id: string, payload: UpsertSellerProductInput) {
-  const { data } = await api.put<SellerProduct>(`/api/seller/products/${id}`, payload)
-  return data
-}
-
-export async function hideSellerProduct(id: string) {
-  await api.delete(`/api/seller/products/${id}`)
-}
-
 export type SellerInventoryItem = {
   id: string
   productId: string
   productName: string
   productSlug: string
+  productImage?: string | null
   category: string
+  sku?: string | null
   storage: string
   color: string
   colorName: string
   stock: number
   unitPrice: number
   lowStock: boolean
+  stockStatus?: 'IN_STOCK' | 'LOW' | 'OUT' | string
+}
+
+export type SellerStockRequest = {
+  id: string
+  variantId: string
+  productId: string
+  productName: string
+  productSlug: string
+  category: string
+  sku?: string | null
+  storage: string
+  color: string
+  colorName: string
+  requestedByEmail: string
+  stockBefore: number
+  requestedStock: number
+  quantityDelta: number
+  currentStock: number
+  appliedStock: number
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | string
+  reviewedByEmail?: string | null
+  reviewedAt?: string | null
+  reviewNote?: string | null
+  createdAt: string
+}
+
+export type SellerStockMovement = {
+  id: string
+  variantId: string
+  actorEmail: string
+  changeType: string
+  quantityDelta: number
+  stockBefore: number
+  stockAfter: number
+  referenceCode?: string | null
+  note?: string | null
+  createdAt: string
 }
 
 export type SellerOrder = {
@@ -64,6 +99,7 @@ export type SellerOrder = {
   status: string
   deliveryType: string
   paymentMethod: string
+  salesChannel?: 'ONLINE' | 'POS' | string
   customerTitle: string
   customerName: string
   customerPhone: string
@@ -76,6 +112,8 @@ export type SellerOrder = {
   pointsDiscount: number
   total: number
   createdAt: string
+  paid?: boolean
+  soldByEmail?: string | null
   items: {
     productId: string
     productSlug: string
@@ -101,15 +139,51 @@ export async function listSellerInventory(params?: { q?: string; lowStockOnly?: 
 }
 
 export async function updateSellerVariantStock(variantId: string, stock: number) {
-  const { data } = await api.put<SellerInventoryItem>(`/api/seller/inventory/${variantId}/stock`, { stock })
+  const { data } = await api.put<SellerStockRequest>(`/api/seller/inventory/${variantId}/stock`, { stock })
   return data
 }
 
-export async function listSellerOrders(params?: { status?: string; deliveryType?: string }) {
+export async function listSellerStockRequests(status?: string) {
+  const { data } = await api.get<SellerStockRequest[]>('/api/seller/inventory/stock-requests', {
+    params: { status: status || undefined, limit: 50 },
+  })
+  return data
+}
+
+export async function cancelSellerStockRequest(requestId: string) {
+  const { data } = await api.post<SellerStockRequest>(
+    `/api/seller/inventory/stock-requests/${encodeURIComponent(requestId)}/cancel`,
+  )
+  return data
+}
+
+export async function listSellerStockMovements(variantId: string, limit = 30) {
+  const { data } = await api.get<SellerStockMovement[]>(
+    `/api/seller/inventory/${encodeURIComponent(variantId)}/movements`,
+    { params: { limit } },
+  )
+  return data
+}
+
+export function inventoryStockStatus(stock: number): 'IN_STOCK' | 'LOW' | 'OUT' {
+  if (stock <= 0) return 'OUT'
+  if (stock <= 5) return 'LOW'
+  return 'IN_STOCK'
+}
+
+export async function listSellerOrders(params?: {
+  status?: string
+  deliveryType?: string
+  category?: string
+  /** sold = đơn POS của tôi (KPI cá nhân) */
+  mine?: 'sold'
+}) {
   const { data } = await api.get<SellerOrder[]>('/api/seller/orders', {
     params: {
       status: params?.status || undefined,
       deliveryType: params?.deliveryType || undefined,
+      category: params?.category || undefined,
+      mine: params?.mine || undefined,
     },
   })
   return data
@@ -126,6 +200,7 @@ export type CreatePosSaleInput = {
   customerName?: string
   customerPhone?: string
   storeName?: string
+  voucherCode?: string
   items: { variantId: string; quantity: number }[]
 }
 
@@ -136,6 +211,43 @@ export async function createPosSale(payload: CreatePosSaleInput) {
       variantId: Number(item.variantId),
       quantity: item.quantity,
     })),
+  })
+  return data
+}
+
+export type ShopSalesTopSeller = {
+  rank: number
+  label: string
+  quantity: number
+  revenue: number
+}
+
+export type ShopSalesReport = {
+  period: 'day' | 'month' | string
+  from: string
+  to: string
+  branch: string
+  orderCount: number
+  itemUnits: number
+  grossTotal: number
+  cashTotal: number
+  qrTotal: number
+  posTotal: number
+  onlineTotal: number
+  topSellers?: ShopSalesTopSeller[]
+}
+
+export async function getShopSalesReport(params?: {
+  period?: 'day' | 'month'
+  date?: string
+  branch?: string
+}) {
+  const { data } = await api.get<ShopSalesReport>('/api/seller/reports/sales', {
+    params: {
+      period: params?.period || 'day',
+      date: params?.date || undefined,
+      branch: params?.branch || undefined,
+    },
   })
   return data
 }
@@ -152,17 +264,11 @@ export async function listSellerStaff() {
   return data
 }
 
-export async function createSellerAccount(payload: { fullName: string; email: string; password: string }) {
-  const { data } = await api.post<SellerStaffMember>('/api/seller/staff', payload)
-  return data
-}
-
 export function sellerOrderStatusLabel(status: string) {
   switch (status) {
     case 'PENDING':
-      return 'Chờ xử lý'
     case 'PROCESSING':
-      return 'Đang xử lý'
+      return 'Chờ xử lý'
     case 'SHIPPING':
       return 'Đang giao'
     case 'READY_FOR_PICKUP':
@@ -176,8 +282,12 @@ export function sellerOrderStatusLabel(status: string) {
   }
 }
 
-export function sellerOrderNextStatus(order: Pick<SellerOrder, 'status' | 'deliveryType'>): string | null {
+export function sellerOrderNextStatus(
+  order: Pick<SellerOrder, 'status' | 'deliveryType' | 'paymentMethod' | 'paid'>,
+): string | null {
   if (order.status === 'COMPLETED' || order.status === 'CANCELLED') return null
+  const unpaidQr = order.paymentMethod === 'QR_TRANSFER' && order.paid !== true
+  if (unpaidQr && (order.status === 'PENDING' || order.status === 'PROCESSING')) return null
   if (order.deliveryType === 'SHIP') {
     if (order.status === 'PENDING' || order.status === 'PROCESSING') return 'SHIPPING'
     if (order.status === 'SHIPPING') return 'COMPLETED'

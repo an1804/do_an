@@ -1,18 +1,19 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import DualPromoBanner from '@/components/home/DualPromoBanner'
 import HomeHero from '@/components/home/HomeHero'
 import PromoSection from '@/components/home/PromoSection'
+import SafeBannerImage from '@/components/home/SafeBannerImage'
+import RecentlyViewedBar from '@/components/product/RecentlyViewedBar'
 import ShopShell from '@/components/site/ShopShell'
 import { fetchProducts } from '@/lib/catalog'
 
 export const dynamic = 'force-dynamic'
 
 const SHOP_BANNERS = [
-  { src: '/banners/shop-online.png', alt: 'Mua online chuẩn gu thời đại' },
-  { src: '/banners/shop-deal.png', alt: 'Deal đúng ý cổ say mê' },
-  { src: '/banners/shop-halloween.png', alt: 'Ngày ma quái giảm hú hồn' },
-  { src: '/banners/shop-gaming.png', alt: 'Chiến game laptop gaming' },
+  { src: '/banners/shop-online.png', alt: 'Mua online chuẩn gu thời đại', href: '/products?category=phone' },
+  { src: '/banners/shop-deal.png', alt: 'Deal đúng ý cổ say mê', href: '/products?category=laptop' },
+  { src: '/banners/shop-halloween.png', alt: 'Ngày ma quái giảm hú hồn', href: '/products?category=phone' },
+  { src: '/banners/shop-gaming.png', alt: 'Chiến game laptop gaming', href: '/products?category=accessory' },
 ]
 
 export default async function HomePage() {
@@ -22,6 +23,7 @@ export default async function HomePage() {
     <ShopShell>
       <main className="mx-auto flex w-full max-w-[1200px] flex-col pb-5 pt-3">
         <HomeHero />
+        <RecentlyViewedBar />
         <PromoSection products={products} />
         <DualPromoBanner />
         <div className="mt-5 flex w-full flex-col gap-5">
@@ -29,15 +31,14 @@ export default async function HomePage() {
           <Link
             href="/products?category=laptop"
             aria-label="Khuyến mãi thiết bị văn phòng, xem laptop"
-            className="relative block aspect-[1200/380] w-full overflow-hidden rounded-[12px]"
+            className="relative block aspect-[1200/380] w-full overflow-hidden rounded-[12px] bg-[#EEF2F6]"
           >
-            <Image
+            <SafeBannerImage
               src="/banners/office-promo.jpg"
               alt=""
               fill
               className="object-cover"
               sizes="1200px"
-              unoptimized
             />
           </Link>
         </div>
@@ -45,9 +46,14 @@ export default async function HomePage() {
           <div className="w-fit font-header text-[24px] font-bold leading-9 text-[#252A31]">Gian hàng ưu đãi</div>
           <div className="flex h-[467.12px] w-full justify-between">
             {SHOP_BANNERS.map((banner) => (
-              <div key={banner.src} className="relative h-[467.12px] w-[288px] overflow-hidden rounded-[8px]">
-                <Image src={banner.src} alt={banner.alt} fill className="object-cover" sizes="288px" unoptimized />
-              </div>
+              <Link
+                key={banner.src}
+                href={banner.href}
+                aria-label={banner.alt}
+                className="relative block h-[467.12px] w-[288px] overflow-hidden rounded-[8px] bg-[#EEF2F6]"
+              >
+                <SafeBannerImage src={banner.src} alt={banner.alt} fill className="object-cover" sizes="288px" />
+              </Link>
             ))}
           </div>
         </div>
@@ -94,7 +100,7 @@ export default async function HomePage() {
                   <path d="M3.5 10.5h17" />
                 </svg>
               </span>
-              <p className="mt-4 font-header text-[16px] font-bold leading-6 text-[#252A31]">Thanh toán - Trả góp</p>
+              <p className="mt-4 font-header text-[16px] font-bold leading-6 text-[#252A31]">Thanh toán</p>
               <p className="mt-1 font-header text-[14px] leading-5 text-[#4A4A4A]">Dễ dàng</p>
             </div>
             <div className="flex flex-col items-center text-center">

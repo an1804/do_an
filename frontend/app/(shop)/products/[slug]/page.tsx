@@ -2,7 +2,12 @@ import { notFound } from 'next/navigation'
 import PausedNotice from '@/components/product/PausedNotice'
 import ProductPurchaseForm from '@/components/product/ProductPurchaseForm'
 import ShopShell from '@/components/site/ShopShell'
-import { fetchProductBySlug, fetchProducts } from '@/lib/catalog'
+import {
+  fetchCompatibleAccessories,
+  fetchFrequentlyBoughtTogether,
+  fetchProductBySlug,
+  fetchSimilarProducts,
+} from '@/lib/catalog'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,9 +19,11 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const { slug } = await params
   const product = await fetchProductBySlug(slug)
   if (!product) notFound()
-  const related = (await fetchProducts({ category: product.category }))
-    .filter((item) => item.slug !== product.slug)
-    .slice(0, 4)
+  const [frequentlyBought, compatibleAccessories, related] = await Promise.all([
+    fetchFrequentlyBoughtTogether(slug, 8),
+    fetchCompatibleAccessories(slug, 16),
+    fetchSimilarProducts(slug, 16),
+  ])
 
   return (
     <ShopShell activeCategory={product.category}>
@@ -24,7 +31,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         {product.category === 'tv' ? (
           <PausedNotice title={product.name} />
         ) : (
-          <ProductPurchaseForm product={product} related={related} />
+          <ProductPurchaseForm
+            product={product}
+            related={related}
+            frequentlyBought={frequentlyBought}
+            compatibleAccessories={compatibleAccessories}
+          />
         )}
       </main>
     </ShopShell>

@@ -9,6 +9,7 @@ public record ShopOrder(
         OrderStatus status,
         DeliveryType deliveryType,
         PaymentMethod paymentMethod,
+        SalesChannel salesChannel,
         String customerTitle,
         String customerName,
         String customerPhone,
@@ -21,6 +22,20 @@ public record ShopOrder(
         long pointsDiscount,
         long total,
         Instant createdAt,
+        Instant completedAt,
+        Instant paidAt,
+        String soldByEmail,
+        boolean pointsRedeemed,
         List<OrderLine> items
 ) {
+    public boolean isPos() {
+        return salesChannel == SalesChannel.POS;
+    }
+
+    public boolean isPaid() {
+        if (paymentMethod == PaymentMethod.STORE_CASH) {
+            return true;
+        }
+        return paidAt != null;
+    }
 }

@@ -14,6 +14,12 @@ public interface CatalogPort {
 
     void ensureCategory(String slug, String label);
 
+    Category saveCategory(Category category);
+
+    void deleteCategory(Long id);
+
+    long countProductsByCategoryId(Long categoryId);
+
     long countProducts();
 
     List<Product> loadPublicProducts(String category, String query);
@@ -22,9 +28,13 @@ public interface CatalogPort {
 
     Optional<Product> loadPublicProductById(Long productId);
 
+    List<Product> loadPublicProductsByIds(List<Long> productIds);
+
     List<Product> loadSellerProducts(Long sellerId);
 
     Optional<Product> loadSellerProduct(Long sellerId, Long productId);
+
+    Optional<Product> loadProductById(Long productId);
 
     boolean existsSlug(String slug);
 

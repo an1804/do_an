@@ -3,6 +3,7 @@ package backend.order.adapter.out.persistence.entity;
 import backend.order.domain.model.DeliveryType;
 import backend.order.domain.model.OrderStatus;
 import backend.order.domain.model.PaymentMethod;
+import backend.order.domain.model.SalesChannel;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,6 +49,10 @@ public class OrderEntity {
     @Column(name = "payment_method", nullable = false, length = 24)
     private PaymentMethod paymentMethod = PaymentMethod.QR_TRANSFER;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sales_channel", nullable = false, length = 16)
+    private SalesChannel salesChannel = SalesChannel.ONLINE;
+
     @Column(name = "customer_title", nullable = false, length = 8)
     private String customerTitle;
 
@@ -83,6 +88,23 @@ public class OrderEntity {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
+    /** When QR/SePay payment was confirmed; null = unpaid for QR_TRANSFER. */
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
+    @Column(name = "sold_by_email", length = 255)
+    private String soldByEmail;
+
+    @Column(name = "loyalty_awarded", nullable = false)
+    private boolean loyaltyAwarded = false;
+
+    /** True after loyalty points for pointsDiscount were actually debited. */
+    @Column(name = "points_redeemed", nullable = false)
+    private boolean pointsRedeemed = false;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC")

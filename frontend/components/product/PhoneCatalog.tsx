@@ -9,16 +9,15 @@ import {
   EMPTY_PHONE_FILTERS,
   PHONE_BRANDS,
   applyPhoneFilters,
+  filtersFromPhoneQuery,
+  phoneBrandChipLabel,
+  phoneSeriesLabel,
+  seriesForBrand,
   type PhoneFilterState,
 } from '@/lib/phone-filters'
 import { sortProducts, type Product } from '@/lib/products'
 
-const PAGE_SIZE = 5
-
-function filtersFromBrand(brand: string): PhoneFilterState {
-  if (!brand) return EMPTY_PHONE_FILTERS
-  return { ...EMPTY_PHONE_FILTERS, brands: [brand] }
-}
+const PAGE_SIZE = 60
 
 function hasActiveFilters(filters: PhoneFilterState) {
   return (
@@ -27,7 +26,8 @@ function hasActiveFilters(filters: PhoneFilterState) {
       filters.resolutions.length +
       filters.refresh.length +
       filters.storages.length +
-      filters.charging.length >
+      filters.charging.length +
+      (filters.batteries?.length || 0) >
       0 ||
     filters.priceKey !== '' ||
     filters.priceMin !== EMPTY_PHONE_FILTERS.priceMin ||
@@ -35,21 +35,54 @@ function hasActiveFilters(filters: PhoneFilterState) {
   )
 }
 
+function writePhoneUrl(filters: PhoneFilterState, sort: string) {
+  const params = new URLSearchParams({ category: 'phone' })
+  const brand = filters.brands.length === 1 ? filters.brands[0] : ''
+  if (brand) params.set('brand', brand)
+  if (brand && filters.series && seriesForBrand(brand).some((item) => item.slug === filters.series)) {
+    params.set('type', filters.series)
+  }
+  if (sort && sort !== 'featured') params.set('sort', sort)
+  window.history.replaceState(null, '', `/products?${params.toString()}`)
+}
+
+function FilterButton({ active, onClick }: { active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] bg-slot-track px-[6px] font-header text-[13px] font-medium text-[#252A31] ${
+        active ? 'ring-1 ring-buy-link text-buy-link' : ''
+      }`}
+    >
+      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
+      </svg>
+      Lọc
+    </button>
+  )
+}
+
 export default function PhoneCatalog({
   products,
   brand,
+  series = '',
   sort: initialSort,
 }: {
   products: Product[]
   brand: string
+  series?: string
   sort: string
 }) {
   const [sort, setSort] = useState(initialSort)
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [open, setOpen] = useState(false)
-  const [applied, setApplied] = useState<PhoneFilterState>(() => filtersFromBrand(brand))
-  const [draft, setDraft] = useState<PhoneFilterState>(() => filtersFromBrand(brand))
+  const [applied, setApplied] = useState<PhoneFilterState>(() => filtersFromPhoneQuery(brand, series))
+  const [draft, setDraft] = useState<PhoneFilterState>(() => filtersFromPhoneQuery(brand, series))
 
+  const selectedBrand = applied.brands.length === 1 ? applied.brands[0] : ''
+  const brandSeries = seriesForBrand(selectedBrand)
+  const showSeriesBar = brandSeries.length > 0
   const filtered = useMemo(() => applyPhoneFilters(products, applied), [products, applied])
   const sorted = useMemo(() => sortProducts(filtered, sort), [filtered, sort])
   const shown = sorted.slice(0, visible)
@@ -57,38 +90,103 @@ export default function PhoneCatalog({
   const draftCount = useMemo(() => applyPhoneFilters(products, draft).length, [products, draft])
 
   useEffect(() => {
-    const next = filtersFromBrand(brand)
+    const next = filtersFromPhoneQuery(brand, series)
     setApplied(next)
     setDraft(next)
     setVisible(PAGE_SIZE)
-  }, [brand, products])
+  }, [brand, series, products])
 
   useEffect(() => {
     setVisible(PAGE_SIZE)
   }, [sort, applied])
 
+  function applyFilters(next: PhoneFilterState) {
+    const brandSlug = next.brands.length === 1 ? next.brands[0] : ''
+    const seriesSlug =
+      brandSlug && seriesForBrand(brandSlug).some((item) => item.slug === next.series) ? next.series : ''
+    const sanitized = { ...next, series: seriesSlug }
+    setApplied(sanitized)
+    setDraft(sanitized)
+    setVisible(PAGE_SIZE)
+    writePhoneUrl(sanitized, sort)
+  }
+
+  function openFilter() {
+    setDraft(applied)
+    setOpen(true)
+  }
+
   return (
     <>
-      <PhoneFilters
-        category="phone"
-        brands={PHONE_BRANDS}
-        brand={applied.brands.length === 1 ? applied.brands[0] : ''}
-        sort={sort}
-        active={hasActiveFilters(applied)}
-        onOpenFilter={() => {
-          setDraft(applied)
-          setOpen(true)
-        }}
-        onBrandClick={(slug) => {
-          const next = filtersFromBrand(slug)
-          setApplied(next)
-          setDraft(next)
-          setVisible(PAGE_SIZE)
-        }}
-      />
+      {showSeriesBar ? (
+        <div className="flex w-full flex-col gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 py-0.5">
+            <FilterButton active={hasActiveFilters(applied)} onClick={openFilter} />
+            <button
+              type="button"
+              onClick={() => applyFilters({ ...applied, brands: [], series: '' })}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-slot-track px-3 font-header text-[13px] font-medium text-[#252A31]"
+            >
+              {phoneBrandChipLabel(selectedBrand)}
+              <span className="text-[15px] leading-none text-on-surface-variant" aria-hidden>
+                ×
+              </span>
+            </button>
+            {applied.series ? (
+              <button
+                type="button"
+                onClick={() => applyFilters({ ...applied, series: '' })}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-slot-track px-3 font-header text-[13px] font-medium text-[#252A31]"
+              >
+                {phoneSeriesLabel(selectedBrand, applied.series)}
+                <span className="text-[15px] leading-none text-on-surface-variant" aria-hidden>
+                  ×
+                </span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => applyFilters(EMPTY_PHONE_FILTERS)}
+              className="shrink-0 cursor-pointer font-header text-[13px] font-medium text-buy-link hover:underline"
+            >
+              Xóa tất cả
+            </button>
+          </div>
+          <div className="-mx-0.5 flex w-full items-center gap-2 overflow-x-auto overscroll-x-contain px-0.5 py-0.5 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden">
+            {brandSeries.map((item) => {
+              const selected = applied.series === item.slug
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  onClick={() => applyFilters({ ...applied, series: selected ? '' : item.slug })}
+                  className={`h-9 shrink-0 cursor-pointer rounded-full border px-3 font-header text-[13px] ${
+                    selected
+                      ? 'border-buy-link bg-buy-link-bg text-buy-link'
+                      : 'border-[#E5E7EB] bg-white text-[#333333] hover:border-[#D0D5DD]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <PhoneFilters
+          category="phone"
+          brands={PHONE_BRANDS}
+          brand={selectedBrand}
+          sort={sort}
+          active={hasActiveFilters(applied)}
+          onOpenFilter={openFilter}
+          onBrandClick={(slug) => applyFilters(filtersFromPhoneQuery(slug))}
+        />
+      )}
       <PhoneSortBar
         category="phone"
-        brand={applied.brands.length === 1 ? applied.brands[0] : ''}
+        brand={selectedBrand}
+        extra={showSeriesBar ? applied.series : ''}
         sort={sort}
         onSortChange={setSort}
       />
@@ -130,12 +228,8 @@ export default function PhoneCatalog({
         onClose={() => setOpen(false)}
         onClear={() => setDraft(EMPTY_PHONE_FILTERS)}
         onApply={() => {
-          setApplied(draft)
+          applyFilters(draft)
           setOpen(false)
-          const params = new URLSearchParams({ category: 'phone' })
-          if (draft.brands.length === 1) params.set('brand', draft.brands[0])
-          if (sort && sort !== 'featured') params.set('sort', sort)
-          window.history.replaceState(null, '', `/products?${params.toString()}`)
         }}
       />
     </>

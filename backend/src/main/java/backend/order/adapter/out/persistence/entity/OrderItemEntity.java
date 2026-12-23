@@ -57,4 +57,7 @@ public class OrderItemEntity {
 
     @Column(name = "line_total", nullable = false)
     private long lineTotal;
+
+    @Column(name = "flash_sale_item_id")
+    private Long flashSaleItemId;
 }

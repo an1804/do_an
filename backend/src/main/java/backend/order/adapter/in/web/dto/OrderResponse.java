@@ -13,6 +13,8 @@ public class OrderResponse {
     private String status;
     private String deliveryType;
     private String paymentMethod;
+    /** ONLINE | POS — how the order was created (not soldByEmail). */
+    private String salesChannel;
     private String customerTitle;
     private String customerName;
     private String customerPhone;
@@ -25,5 +27,8 @@ public class OrderResponse {
     private long pointsDiscount;
     private long total;
     private Instant createdAt;
+    private Instant paidAt;
+    private boolean paid;
+    private String soldByEmail;
     private List<OrderItemResponse> items;
 }

@@ -27,11 +27,15 @@ export default function AuthGate({
     }
   }, [isAuthenticated, isLoading, roles, router, user])
 
+  // Keep authenticated shell mounted — don't flash full-page reload on route changes.
+  if (user && roles && !roles.includes(user.role)) {
+    return null
+  }
+  if (user) {
+    return children
+  }
   if (isLoading || !isAuthenticated) {
     return <p className="px-4 py-16 text-center text-sm text-on-surface-variant">Đang kiểm tra phiên đăng nhập...</p>
   }
-  if (roles && user && !roles.includes(user.role)) {
-    return null
-  }
-  return children
+  return null
 }

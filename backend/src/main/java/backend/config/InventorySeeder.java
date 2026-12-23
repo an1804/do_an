@@ -53,8 +53,10 @@ public class InventorySeeder implements CommandLineRunner {
                 .filter(spec -> spec.getLabel() != null && (spec.getLabel().contains("ROM") || spec.getLabel().contains("SSD")))
                 .map(spec -> {
                     String value = spec.getValue() == null ? "" : spec.getValue();
+                    int slash = value.lastIndexOf('/');
+                    String capacity = slash >= 0 ? value.substring(slash + 1) : value;
                     var match = java.util.regex.Pattern.compile("(\\d+)\\s*(GB|TB)", java.util.regex.Pattern.CASE_INSENSITIVE)
-                            .matcher(value);
+                            .matcher(capacity);
                     if (match.find()) {
                         return match.group(1) + " " + match.group(2).toUpperCase();
                     }

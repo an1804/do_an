@@ -1,5 +1,6 @@
 package backend.config;
 
+import backend.security.ForbiddenHandler;
 import backend.security.JwtAuthenticationFilter;
 import backend.security.UnauthenticatedHandler;
 import org.springframework.context.annotation.Bean;
@@ -22,15 +23,18 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UnauthenticatedHandler unauthenticatedHandler;
+    private final ForbiddenHandler forbiddenHandler;
     private final UserDetailsService userDetailsService;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             UnauthenticatedHandler unauthenticatedHandler,
+            ForbiddenHandler forbiddenHandler,
             UserDetailsService userDetailsService
     ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.unauthenticatedHandler = unauthenticatedHandler;
+        this.forbiddenHandler = forbiddenHandler;
         this.userDetailsService = userDetailsService;
     }
 
@@ -59,15 +63,27 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider)
-                .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(unauthenticatedHandler))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(unauthenticatedHandler)
+                        .accessDeniedHandler(forbiddenHandler)
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/", "/api/health").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories", "/api/products", "/api/products/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories", "/api/products", "/api/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/vouchers/active").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/gift-campaigns/active").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/flash-sales/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/loyalty/settings").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/orders/*/payment").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments/sepay/webhook").permitAll()
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/register/**",
+                                "/api/auth/forgot-password",
+                                "/api/auth/forgot-password/**",
                                 "/api/auth/login",
                                 "/api/auth/refresh",
                                 "/api/auth/logout"
@@ -75,6 +91,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/session").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/seller/**").hasRole("SELLER")
+                        .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

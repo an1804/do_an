@@ -56,13 +56,39 @@ public class CatalogPersistenceAdapter implements CatalogPort {
     @Override
     @Transactional
     public void ensureCategory(String slug, String label) {
-        if (categoryJpaRepository.existsBySlug(slug)) {
-            return;
-        }
-        CategoryEntity entity = new CategoryEntity();
-        entity.setSlug(slug);
-        entity.setLabel(label);
-        categoryJpaRepository.save(entity);
+        categoryJpaRepository.findBySlug(slug).ifPresentOrElse(existing -> {
+            if (label != null && !label.isBlank() && !label.equals(existing.getLabel())) {
+                existing.setLabel(label.trim());
+                categoryJpaRepository.save(existing);
+            }
+        }, () -> {
+            CategoryEntity entity = new CategoryEntity();
+            entity.setSlug(slug);
+            entity.setLabel(label);
+            categoryJpaRepository.save(entity);
+        });
+    }
+
+    @Override
+    @Transactional
+    public Category saveCategory(Category category) {
+        CategoryEntity entity = category.id() == null
+                ? new CategoryEntity()
+                : categoryJpaRepository.findById(category.id()).orElseGet(CategoryEntity::new);
+        entity.setSlug(category.slug());
+        entity.setLabel(category.label());
+        return CatalogPersistenceMapper.toCategory(categoryJpaRepository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    public void deleteCategory(Long id) {
+        categoryJpaRepository.deleteById(id);
+    }
+
+    @Override
+    public long countProductsByCategoryId(Long categoryId) {
+        return productJpaRepository.countByCategory_Id(categoryId);
     }
 
     @Override
@@ -90,6 +116,16 @@ public class CatalogPersistenceAdapter implements CatalogPort {
     }
 
     @Override
+    public List<Product> loadPublicProductsByIds(List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return List.of();
+        }
+        return productJpaRepository.findPublicByIds(productIds, ProductStatus.ACTIVE).stream()
+                .map(CatalogPersistenceMapper::toProduct)
+                .toList();
+    }
+
+    @Override
     public List<Product> loadSellerProducts(Long sellerId) {
         return productJpaRepository.findMine(sellerId).stream()
                 .map(CatalogPersistenceMapper::toProduct)
@@ -100,6 +136,11 @@ public class CatalogPersistenceAdapter implements CatalogPort {
     public Optional<Product> loadSellerProduct(Long sellerId, Long productId) {
         return productJpaRepository.findMineById(sellerId, productId)
                 .map(CatalogPersistenceMapper::toProduct);
+    }
+
+    @Override
+    public Optional<Product> loadProductById(Long productId) {
+        return productJpaRepository.findDetailedById(productId).map(CatalogPersistenceMapper::toProduct);
     }
 
     @Override

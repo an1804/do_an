@@ -5,7 +5,6 @@ import backend.catalog.domain.model.ProductSpec;
 import java.util.List;
 
 public record UpdateProductCommand(
-        String sellerEmail,
         Long productId,
         String slug,
         String name,
@@ -14,6 +13,20 @@ public record UpdateProductCommand(
         Long originalPrice,
         String image,
         String shortDescription,
-        List<ProductSpec> specs
+        List<ProductSpec> specs,
+        List<ProductVariantDraft> variants
 ) {
+    public UpdateProductCommand(
+            Long productId,
+            String slug,
+            String name,
+            String category,
+            Long price,
+            Long originalPrice,
+            String image,
+            String shortDescription,
+            List<ProductSpec> specs
+    ) {
+        this(productId, slug, name, category, price, originalPrice, image, shortDescription, specs, List.of());
+    }
 }

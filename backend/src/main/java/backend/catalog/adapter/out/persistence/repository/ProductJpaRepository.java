@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ProductJpaRepository extends JpaRepository<ProductEntity, Long> {
+    long countByCategory_Id(Long categoryId);
+
     boolean existsBySlug(String slug);
 
     boolean existsBySlugAndIdNot(String slug, Long id);
@@ -71,6 +73,19 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, Long>
     );
 
     @Query("""
+            select distinct p from ProductEntity p
+            join fetch p.category
+            join fetch p.seller
+            left join fetch p.specs
+            where p.status = :status
+              and p.id in :ids
+            """)
+    List<ProductEntity> findPublicByIds(
+            @Param("ids") List<Long> ids,
+            @Param("status") ProductStatus status
+    );
+
+    @Query("""
             select p from ProductEntity p
             join fetch p.category
             join fetch p.seller
@@ -81,4 +96,20 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, Long>
             @Param("sellerId") Long sellerId,
             @Param("id") Long id
     );
+
+    @Query("""
+            select p from ProductEntity p
+            join fetch p.category
+            join fetch p.seller
+            left join fetch p.specs
+            where p.id = :id
+            """)
+    Optional<ProductEntity> findDetailedById(@Param("id") Long id);
+
+    @Query("""
+            select distinct p from ProductEntity p
+            join fetch p.category c
+            where c.slug = :slug
+            """)
+    List<ProductEntity> findByCategorySlug(@Param("slug") String slug);
 }
